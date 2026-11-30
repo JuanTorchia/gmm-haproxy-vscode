@@ -30,7 +30,8 @@ const lock = JSON.parse(readFileSync(resolve(root, 'package-lock.json'), 'utf8')
 let count = 0;
 for (const [location, pkg] of Object.entries(lock.packages)) {
   if (!location.endsWith('node_modules/minimatch')) continue;
-  if (pkg.version === '11.0.4') continue; // Glob 14's patched matcher; no legacy API consumers.
+  // Glob 14's own matcher: 11.0.1+ carries the upstream fix and has no legacy makeRe consumers.
+  if (location === 'node_modules/glob/node_modules/minimatch' && /^11\.0\.([1-9]\d*)$/.test(pkg.version)) continue;
   if (pkg.version !== '10.2.6') throw new Error(`Review minimatch ${pkg.version} before removing backport`);
   for (const [format, expected] of Object.entries(hashes)) {
     const file = resolve(root, location, 'dist', format, 'index.js');
