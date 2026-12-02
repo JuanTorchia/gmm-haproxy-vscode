@@ -8,6 +8,10 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+### Security
+- Updated the bundled LSP client to vscode-languageclient 12.0.0, which runs on minimatch 11, and pinned minimatch to 11.0.10 across root and client. This resolves GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 and GHSA-3924-r96c-gp9w, and retires the temporary minimatch 10.2.6 source backport (#149).
+- Updated development-only glob to 14.0.6 (GHSA-qxr8-q827-836c) and cross-spawn to 7.1.2 (GHSA-ghv9-86vm-4v8m).
+
 ## [0.7.2] — 2026-11-02
 
 ### Security
