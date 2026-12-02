@@ -525,6 +525,20 @@ describe('ValidationProvider', () => {
       expect(validate(text).filter((d) => d.message.toLowerCase().includes('unknown'))).toHaveLength(0);
     });
 
+    for (const version of registry.getKnownVersions()) {
+      it(`dynamic-update section: update is available in HAProxy ${version}`, () => {
+        const text = 'dynamic-update\n    update id /etc/haproxy/redirects.map map url http://192.0.2.1/redirects.map delay 5m\n';
+        expect(validate(text, version).filter((d) => d.severity === DiagnosticSeverity.Error)).toHaveLength(0);
+      });
+    }
+
+    it('reports update outside a dynamic-update section as wrong section', () => {
+      const text = 'frontend web\n    update id /etc/haproxy/redirects.map map url http://192.0.2.1/redirects.map\n';
+      const diags = validate(text).filter((d) => d.severity === DiagnosticSeverity.Error);
+      expect(diags).toHaveLength(1);
+      expect(diags[0]?.message).toContain("'update' is not valid in a 'frontend' section");
+    });
+
     it('program section: command is valid', () => {
       const text = 'program agent\n    command /usr/bin/haproxy-agent\n';
       expect(validate(text).filter((d) => d.message.includes('command'))).toHaveLength(0);
