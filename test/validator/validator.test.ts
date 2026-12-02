@@ -422,7 +422,7 @@ describe('ValidationProvider', () => {
     it('reports multiple missing backend references independently', () => {
       const text = [
         'frontend http',
-        '    use_backend ghost1',
+        '    use_backend ghost1 if { path_beg /x }',
         '    default_backend ghost2',
       ].join('\n');
       const diags = validate(text);
@@ -450,7 +450,7 @@ describe('ValidationProvider', () => {
     it('passes with multiple backends all referenced correctly', () => {
       const text = [
         'frontend http',
-        '    use_backend api',
+        '    use_backend api if { path_beg /v1 }',
         '    default_backend web',
         'backend api',
         '    server s1 10.0.0.1:80',

@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, parseServerSettings } from '../../server/src/settings';
+import { DEFAULT_LINT_TOGGLES } from '../../server/src/validation/validator';
 
 describe('parseServerSettings', () => {
   it('reads nested VS Code configuration values', () => {
@@ -12,6 +13,7 @@ describe('parseServerSettings', () => {
       version: '2.8',
       validationEnabled: false,
       completionEnabled: false,
+      lint: DEFAULT_LINT_TOGGLES,
     });
   });
 
@@ -26,6 +28,7 @@ describe('parseServerSettings', () => {
       version: '3.0',
       validationEnabled: false,
       completionEnabled: false,
+      lint: DEFAULT_LINT_TOGGLES,
     });
   });
 
@@ -37,6 +40,14 @@ describe('parseServerSettings', () => {
     });
 
     expect(settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('reads per-rule lint toggles from nested and flat keys', () => {
+    const nested = parseServerSettings({ validate: { missingFiles: false, unusedAcls: false } });
+    expect(nested.lint).toEqual({ ...DEFAULT_LINT_TOGGLES, missingFiles: false, unusedAcls: false });
+
+    const flat = parseServerSettings({ 'validate.ruleOrder': false, 'validate.missingTimeouts': 'no' });
+    expect(flat.lint).toEqual({ ...DEFAULT_LINT_TOGGLES, ruleOrder: false });
   });
 
   it('uses defaults when config is not an object', () => {

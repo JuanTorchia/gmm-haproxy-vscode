@@ -7,6 +7,7 @@ import { ServerSettings } from './settings';
 import { MAX_VALIDATION_LINE_COUNT, shouldSkipValidationForLineCount } from './documentSizePolicy';
 import { DocumentState } from './documentState';
 import { hasConfigSections } from './configPresence';
+import { createFileLookup } from './fileLookup';
 
 const VALIDATION_DEBOUNCE_MS = 400;
 
@@ -14,6 +15,8 @@ const VALIDATION_DEBOUNCE_MS = 400;
 export interface PipelineContext {
   readonly settings: ServerSettings;
   readonly registry: VersionRegistry;
+  /** Absolute paths of the open workspace folders, for file-reference checks. */
+  readonly workspaceRoots: readonly string[];
 }
 
 /**
@@ -75,7 +78,7 @@ export class DocumentPipeline {
 
   private validateDocument(doc: TextDocument): void {
     if (this.handleOversizedDocument(doc)) return;
-    const { settings, registry } = this.getContext();
+    const { settings, registry, workspaceRoots } = this.getContext();
     if (!settings.validationEnabled) {
       this.clearDiagnostics(doc.uri);
       return;
@@ -86,7 +89,10 @@ export class DocumentPipeline {
       this.clearDiagnostics(doc.uri);
       return;
     }
-    const validator = new ValidationProvider(registry, settings.version);
+    const validator = new ValidationProvider(registry, settings.version, {
+      lint: settings.lint,
+      files: settings.lint.missingFiles ? createFileLookup(doc.uri, workspaceRoots) : undefined,
+    });
     const diagnostics = validator.validate(ast);
     void this.connection.sendDiagnostics({ uri: doc.uri, diagnostics });
   }

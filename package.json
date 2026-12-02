@@ -128,6 +128,36 @@
           "description": "Enable or disable live configuration validation.",
           "markdownDescription": "Enable or disable live validation diagnostics (errors, warnings) in HAProxy config files."
         },
+        "haproxy.validate.ruleOrder": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when a rule is written after a rule HAProxy evaluates later.",
+          "markdownDescription": "Warn when a rule is written after one HAProxy evaluates later, e.g. `http-request` below `redirect` or `use_backend`. HAProxy runs rules by type, not by line order, and prints the same warning at startup."
+        },
+        "haproxy.validate.unreachableBackends": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn about use_backend/default_backend rules shadowed by an unconditional use_backend.",
+          "markdownDescription": "Warn about `use_backend` rules that can never match because an earlier `use_backend` has no condition, and report the `default_backend` it makes unused."
+        },
+        "haproxy.validate.unusedAcls": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report ACLs that are defined but never used in their section.",
+          "markdownDescription": "Report ACLs that are defined but never referenced in an `if`/`unless` condition or `acl()` fetch in their section (information, shown faded)."
+        },
+        "haproxy.validate.missingTimeouts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn about frontends, backends and listen sections without client/connect/server timeouts.",
+          "markdownDescription": "Warn about `frontend`, `backend` and `listen` sections with no `timeout client`, `timeout connect` or `timeout server`, neither set locally nor inherited from `defaults`. Files with neither `global` nor `defaults` are treated as fragments and skipped."
+        },
+        "haproxy.validate.missingFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report acl -f and map() files that cannot be found next to the config or in the workspace.",
+          "markdownDescription": "Report `acl ... -f <file>` and `map(<file>)` references that cannot be found next to the config or in the workspace (production paths such as `/etc/haproxy/maps/hosts.map` are also searched as `<workspace>/maps/hosts.map`, \u2026). Information only \u2014 turn it off when these files exist only on the load balancer."
+        },
         "haproxy.completion.enable": {
           "type": "boolean",
           "default": true,

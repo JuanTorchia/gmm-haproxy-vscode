@@ -1,5 +1,5 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { SectionType, SourceRange } from '../../parser/ast';
+import { HaproxyDirective, SectionType, SourceRange } from '../../parser/ast';
 import { DirectiveDefinition, VersionRegistry } from '../../registry/versionRegistry';
 
 /**
@@ -58,4 +58,60 @@ export function ruleError(range: SourceRange, message: string): Diagnostic {
  */
 export function ruleWarning(range: SourceRange, message: string): Diagnostic {
   return { severity: DiagnosticSeverity.Warning, range: toRange(range), message, source: 'haproxy' };
+}
+
+/**
+ * Builds an information diagnostic — a suggestion; the config loads and behaves as written.
+ *
+ * @param range - Source range to underline.
+ * @param message - What is wrong and how to fix it.
+ * @returns The diagnostic.
+ */
+export function ruleInfo(range: SourceRange, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Information, range: toRange(range), message, source: 'haproxy' };
+}
+
+/** Resolves file references (`-f`, `map()`) against the filesystem. */
+export interface FileLookup {
+  /** Absolute directories a relative or production path may be found under (config dir, workspace roots). */
+  readonly searchRoots: readonly string[];
+  /**
+   * @param absolutePath - Absolute path to probe.
+   * @returns Whether a file exists at that path.
+   */
+  exists(absolutePath: string): boolean;
+}
+
+/**
+ * Everything a whole-document lint rule may read beyond the document itself.
+ * Lint rules look across directives (ordering, inheritance, usage), so they do
+ * not fit the per-directive `(directive, context)` signature.
+ */
+export interface DocumentRuleContext {
+  /** File lookup for rules that check referenced files. Absent when the document is not on disk. */
+  readonly files?: FileLookup;
+}
+
+/** Section types that hold proxy rules (`acl`, `http-request`, `use_backend`, …). */
+export const PROXY_SECTIONS: ReadonlySet<SectionType> = new Set<SectionType>(['frontend', 'backend', 'listen']);
+
+/**
+ * Finds where a directive's `if`/`unless` condition starts.
+ *
+ * @param directive - Directive to inspect.
+ * @returns Index into `directive.args` of the `if`/`unless` keyword, or -1 when unconditional.
+ */
+export function conditionIndex(directive: HaproxyDirective): number {
+  return directive.args.findIndex((a) => {
+    const v = a.value.toLowerCase();
+    return v === 'if' || v === 'unless';
+  });
+}
+
+/**
+ * @param directive - Directive to inspect.
+ * @returns Its keyword, lower-cased.
+ */
+export function keywordOf(directive: HaproxyDirective): string {
+  return directive.keyword.value.toLowerCase();
 }

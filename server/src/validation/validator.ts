@@ -2,7 +2,7 @@ import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, HaproxyDirective } from '../parser/ast';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateUnreferencedSymbols } from './validatorCrossRef';
-import { RuleContext, ruleError } from './rules/shared';
+import { DocumentRuleContext, FileLookup, RuleContext, ruleError } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
 import { wrongSectionRule } from './rules/sectionRule';
 import { modeConflictRule } from './rules/modeRule';
@@ -10,6 +10,11 @@ import { actionKeywordRule } from './rules/actionRule';
 import { timeoutValueRule } from './rules/timeoutRule';
 import { portRangeRule } from './rules/portRule';
 import { arityRule } from './rules/arityRule';
+import { ruleOrderRule } from './rules/ruleOrderRule';
+import { unreachableBackendRule } from './rules/unreachableBackendRule';
+import { unusedAclRule } from './rules/unusedAclRule';
+import { missingTimeoutRule } from './rules/missingTimeoutRule';
+import { missingFileRule } from './rules/missingFileRule';
 
 const MAX_DIAGNOSTICS = 100;
 
@@ -27,6 +32,43 @@ const DIRECTIVE_RULES: readonly DirectiveRule[] = [
   arityRule,
 ];
 
+/** A whole-document lint strategy: looks across directives and sections. */
+type DocumentRule = (doc: HaproxyDocument, context: DocumentRuleContext) => Diagnostic[];
+
+/** Per-rule switches for the routing and hygiene lint rules. All default to on. */
+export interface LintToggles {
+  readonly ruleOrder: boolean;
+  readonly unreachableBackends: boolean;
+  readonly unusedAcls: boolean;
+  readonly missingTimeouts: boolean;
+  readonly missingFiles: boolean;
+}
+
+export const DEFAULT_LINT_TOGGLES: LintToggles = {
+  ruleOrder: true,
+  unreachableBackends: true,
+  unusedAcls: true,
+  missingTimeouts: true,
+  missingFiles: true,
+};
+
+/** Lint rules, each gated by its toggle. */
+const DOCUMENT_RULES: ReadonlyArray<readonly [keyof LintToggles, DocumentRule]> = [
+  ['ruleOrder', ruleOrderRule],
+  ['unreachableBackends', unreachableBackendRule],
+  ['unusedAcls', unusedAclRule],
+  ['missingTimeouts', missingTimeoutRule],
+  ['missingFiles', missingFileRule],
+];
+
+/** Optional inputs that change what the validator reports. */
+export interface ValidationOptions {
+  /** Which lint rules run. Defaults to all of them. */
+  readonly lint?: LintToggles;
+  /** File lookup for the missing-file rule. Without it that rule reports nothing. */
+  readonly files?: FileLookup;
+}
+
 /**
  * Validates a parsed HAProxy document against a specific version's directive set.
  *
@@ -42,7 +84,8 @@ const DIRECTIVE_RULES: readonly DirectiveRule[] = [
 export class ValidationProvider {
   constructor(
     private readonly registry: VersionRegistry,
-    private readonly version: string
+    private readonly version: string,
+    private readonly options: ValidationOptions = {}
   ) {}
 
   validate(doc: HaproxyDocument): Diagnostic[] {
@@ -72,8 +115,18 @@ export class ValidationProvider {
 
     validateCrossReferences(doc, diagnostics);
     validateUnreferencedSymbols(doc, diagnostics);
+    this.runDocumentRules(doc, diagnostics);
 
-    return diagnostics;
+    return diagnostics.slice(0, MAX_DIAGNOSTICS);
+  }
+
+  private runDocumentRules(doc: HaproxyDocument, out: Diagnostic[]): void {
+    const lint = this.options.lint ?? DEFAULT_LINT_TOGGLES;
+    const context: DocumentRuleContext = { files: this.options.files };
+    for (const [toggle, rule] of DOCUMENT_RULES) {
+      if (out.length >= MAX_DIAGNOSTICS) return;
+      if (lint[toggle]) out.push(...rule(doc, context));
+    }
   }
 
   private validateSection(section: HaproxySection, out: Diagnostic[]): void {
