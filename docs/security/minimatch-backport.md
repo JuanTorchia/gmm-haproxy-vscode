@@ -1,42 +1,40 @@
-# Minimatch preprocessing backport
+# Minimatch preprocessing backport (retired)
 
-The locked minimatch 10.2.6 is patched during root/client `npm ci` and checked
-again before packaging. `scripts/patch-minimatch.cjs` verifies SHA-256 of both
-original module formats, applies the three upstream changes from
-[77a0f5c](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8),
-and accepts only the exact original or fully patched source. Drift or partial
-patches fail; repeat execution is idempotent. Do not use `--ignore-scripts` for
-validation. No external code is downloaded by the patch script.
+Releases 0.7.2 and earlier patched the locked minimatch 10.2.6 during `npm ci`
+with `scripts/patch-minimatch.cjs`, a hash-verified backport of
+[77a0f5c](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8)
+for GHSA-g3hv-75wg-m249. It existed because minimatch 11 removes `makeRe()`,
+which vscode-languageclient 10.x/11.x called in `fileOperations` and
+`utils/globPattern`.
 
-Minimatch 11 removes `makeRe()`, which languageclient 10.1.2 still calls in
-`fileOperations` and `utils/globPattern`. A blanket major override breaks those
-paths. The backport caps level-2 pattern splitting at `braceExpandMax` and skips
-quadratic deduplication above 1000 patterns while preserving the 10.x API.
-The reviewed LSP paths currently use level 1; exploitation through them has not
-been demonstrated. Tests exercise the actual LSP utility, dot/case behavior and
-the upstream regression in a killable subprocess with bounded memory/output.
+vscode-languageclient 12.0.0 depends on minimatch `^11.0.9` and no longer calls
+`makeRe()`, so the backport and its install/build hooks were removed (#149).
+Root and client now override every minimatch consumer to 11.0.10, which covers:
 
-npm audit/Dependabot still flag version 10.2.6; those tools do not recognize
-source backports. Keep that residual visible, without dismissing or suppressing
-the advisory. Replace this backport with an upstream compatible fix when one
-exists and all consumers pass CI. Root and client use independent locks.
-Reverting restores the vulnerable source. Merging alone does not publish an
-update to existing users.
+| Advisory | Affected | Fixed in |
+|---|---|---|
+| GHSA-g3hv-75wg-m249 — globparts amplification | 7.0.0 – 11.0.0 | 11.0.1 |
+| GHSA-cf2h-pxjq-68xw — quadratic `mergeRows` compile time | 11.0.0 – 11.0.6 | 11.0.7 |
+| GHSA-c859-jr93-m5j4 — `escape()` output mismatch | 7.4.0 – 11.0.7 | 11.0.8 |
+| GHSA-hqmv-qgp3-jx75 — pattern cache memory growth | 11.0.3 – 11.0.7 | 11.0.8 |
+| GHSA-3924-r96c-gp9w — cache-key weighting bypass | 11.0.6 – 11.0.9 | 11.0.10 |
 
-## Tooling follow-up for 0.7.2
+The legacy tooling consumers (ESLint, typescript-eslint, Mocha, vsce,
+test-exclude) declare `^10` but only use the `Minimatch` constructor, `match()`,
+`set` and `negate`, which minimatch 11 keeps; the full lint, unit, integration
+and packaging pipeline runs against the override. `test/client/minimatchSecurity.test.ts`
+exercises the real LSP glob utility and the upstream amplification and compile-time
+regressions in a killable subprocess.
 
-Glob 14.0.3 gets its own minimatch 11.0.4. The `<11` override only targets
-legacy consumers; 11.0.4 is recognized as patched and is not modified.
-qs 6.17.1 and serialize-javascript 7.1.4 remove their advisories. Raw root
-audit now reports 28 affected packages (3 low/25 moderate), propagated from
-two advisory families: the backported minimatch and unpatched deepmerge.
-No high/critical findings or new advisory suppression were introduced.
+When an upstream consumer starts requiring minimatch 12, revisit the override
+instead of re-introducing a source patch.
+
+## Deepmerge
 
 Deepmerge 4.3.1 is a development dependency of Jest configuration loading.
 This repository's Jest configuration is committed, static maintainer-controlled
-code, not parsed HAProxy content or runtime user input. The prototype-pollution
-advisory GHSA-gcqx-w48m-w2h4 has no patched release. The residual stays visible;
-do not downgrade Jest or label the library fixed. Untrusted PR configuration
-already runs as code in the read-only, unprivileged CI validation environment;
-release credentials are only used after validation in the protected job.
-Revisit the dependency when upstream provides a compatible fix.
+code, not parsed HAProxy content or runtime user input. If the prototype-pollution
+advisory GHSA-gcqx-w48m-w2h4 is reported again, keep the residual visible; do not
+downgrade Jest or label the library fixed. Untrusted PR configuration already runs
+as code in the read-only, unprivileged CI validation environment; release
+credentials are only used after validation in the protected job.
