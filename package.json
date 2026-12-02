@@ -2,7 +2,7 @@
   "name": "gmm-haproxy-vscode",
   "displayName": "HAProxy Config",
   "description": "Version-aware HAProxy 2.4–3.4 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia",
@@ -156,7 +156,7 @@
           "type": "boolean",
           "default": true,
           "description": "Report acl -f and map() files that cannot be found next to the config or in the workspace.",
-          "markdownDescription": "Report `acl ... -f <file>` and `map(<file>)` references that cannot be found next to the config or in the workspace (production paths such as `/etc/haproxy/maps/hosts.map` are also searched as `<workspace>/maps/hosts.map`, \u2026). Information only \u2014 turn it off when these files exist only on the load balancer."
+          "markdownDescription": "Report `acl ... -f <file>` and `map(<file>)` references that cannot be found next to the config or in the workspace (production paths such as `/etc/haproxy/maps/hosts.map` are also searched as `<workspace>/maps/hosts.map`, …). Information only — turn it off when these files exist only on the load balancer."
         },
         "haproxy.completion.enable": {
           "type": "boolean",

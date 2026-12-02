@@ -8,16 +8,18 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-02
+
 ### Added
-- Added HAProxy Enterprise `dynamic-update` section support, including the `update` directive and editor features.
-- Routing logic lint. New diagnostics for configs HAProxy loads but that do not route the way they read: a rule written after one HAProxy evaluates later, such as `http-request` below `redirect` or `use_backend` (warning); a `use_backend` that can never match because an earlier `use_backend` has no condition, and the `default_backend` it leaves unused; frontends, backends and listen sections without client/connect/server timeouts, counting what they inherit from `defaults` (warning); and `acl -f` / `map()` files that are not found next to the config or in the workspace (information). Each check can be turned off with its own `haproxy.validate.*` setting.
+- HAProxy Enterprise `dynamic-update` section support, including the `update` directive, syntax highlighting, completion, formatting and outline symbols. Thanks to @pentekl for the contribution (#162).
+- Routing logic lint. New diagnostics for configs HAProxy loads but that do not route the way they read: a rule written after one HAProxy evaluates later, such as `http-request` below `redirect` or `use_backend` (warning); a `use_backend` that can never match because an earlier `use_backend` has no condition, and the `default_backend` it leaves unused; frontends, backends and listen sections without client/connect/server timeouts, counting what they inherit from `defaults` (warning); and `acl -f` / `map()` files that are not found next to the config or in the workspace (information). Each check can be turned off with its own `haproxy.validate.*` setting (#167).
 
 ### Changed
-- The unused-ACL hint is now limited to frontend, backend and listen sections, recognises ACL names with `:` and usage through the `acl()` fetch, is shown faded, and can be turned off with `haproxy.validate.unusedAcls`.
+- The unused-ACL hint is now limited to frontend, backend and listen sections, recognises ACL names with `:` and usage through the `acl()` fetch, is shown faded, and can be turned off with `haproxy.validate.unusedAcls` (#167).
 
 ### Security
 - Updated the bundled LSP client to vscode-languageclient 12.0.0, which runs on minimatch 11, and pinned minimatch to 11.0.10 across root and client. This resolves GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 and GHSA-3924-r96c-gp9w, and retires the temporary minimatch 10.2.6 source backport (#149).
-- Updated development-only glob to 14.0.6 (GHSA-qxr8-q827-836c) and cross-spawn to 7.1.2 (GHSA-ghv9-86vm-4v8m).
+- Updated development-only glob to 14.0.6 (GHSA-qxr8-q827-836c) and cross-spawn to 7.1.2 (GHSA-ghv9-86vm-4v8m) (#166).
 
 ## [0.7.2] — 2026-11-02
 
