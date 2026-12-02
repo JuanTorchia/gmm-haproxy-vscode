@@ -69,6 +69,7 @@ type SectionType =
   | 'global' | 'defaults' | 'frontend' | 'backend' | 'listen'
   | 'userlist' | 'peers' | 'resolvers' | 'mailers' | 'ring'
   | 'log-forward' | 'program' | 'http-errors' | 'cache'
+  | 'dynamic-update'
   | 'unknown';
 ```
 

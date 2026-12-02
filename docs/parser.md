@@ -97,6 +97,7 @@ The first token of a line is compared (case-insensitively) against the set of kn
 global defaults frontend backend listen
 userlist peers resolvers mailers ring
 log-forward program http-errors cache
+dynamic-update
 ```
 
 If it matches, a new `SectionBuilder` is created. The previous section (if any) is finalized and pushed to the result.

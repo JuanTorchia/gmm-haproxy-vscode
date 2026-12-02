@@ -61,6 +61,7 @@ backend app-servers
 | `program` | External program management | Yes |
 | `http-errors` | Custom HTTP error response pages | Yes |
 | `cache` | HTTP response cache configuration | Yes |
+| `dynamic-update` | HAProxy Enterprise periodic map/ACL/TLS ticket key updates (`update` only) | No |
 
 ---
 
