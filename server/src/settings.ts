@@ -1,14 +1,19 @@
+import { DEFAULT_LINT_TOGGLES, LintToggles } from './validation/validator';
+
 /** Server-side settings mirroring the contributes.configuration entries. */
 export interface ServerSettings {
   version: string;
   validationEnabled: boolean;
   completionEnabled: boolean;
+  /** Per-rule lint switches, read from `haproxy.validate.<rule>`. */
+  lint: LintToggles;
 }
 
 export const DEFAULT_SETTINGS: ServerSettings = {
   version: '3.2',
   validationEnabled: true,
   completionEnabled: true,
+  lint: DEFAULT_LINT_TOGGLES,
 };
 
 /** Normalize raw LSP configuration into server settings. */
@@ -25,6 +30,21 @@ export function parseServerSettings(config: unknown): ServerSettings {
       readNestedBoolean(config, 'completion', 'enable') ??
       readBoolean(config, 'completion.enable') ??
       DEFAULT_SETTINGS.completionEnabled,
+    lint: parseLintToggles(config),
+  };
+}
+
+function parseLintToggles(config: Record<string, unknown>): LintToggles {
+  const read = (key: keyof LintToggles): boolean =>
+    readNestedBoolean(config, 'validate', key) ??
+    readBoolean(config, `validate.${key}`) ??
+    DEFAULT_LINT_TOGGLES[key];
+  return {
+    ruleOrder: read('ruleOrder'),
+    unreachableBackends: read('unreachableBackends'),
+    unusedAcls: read('unusedAcls'),
+    missingTimeouts: read('missingTimeouts'),
+    missingFiles: read('missingFiles'),
   };
 }
 

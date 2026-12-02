@@ -62,43 +62,12 @@ function checkUnreferencedDefaults(doc: HaproxyDocument, out: Diagnostic[]): voi
   }
 }
 
-function checkUnusedAcls(doc: HaproxyDocument, out: Diagnostic[]): void {
-  for (const section of doc.sections) {
-    if (out.length >= MAX_DIAGNOSTICS) return;
-    const defined = new Map<string, SourceRange>();
-    const used    = new Set<string>();
-
-    for (const dir of section.directives) {
-      const kw = dir.keyword.value.toLowerCase();
-      if (kw === 'acl' && dir.args[0]) {
-        defined.set(dir.args[0].value.toLowerCase(), dir.args[0].range);
-      }
-      const ifIdx = dir.args.findIndex(a => { const v = a.value.toLowerCase(); return v === 'if' || v === 'unless'; });
-      if (ifIdx !== -1) {
-        for (const a of dir.args.slice(ifIdx + 1)) {
-          const name = a.value.startsWith('!') ? a.value.slice(1) : a.value;
-          if (/^[\w][\w\-.]*$/.test(name)) used.add(name.toLowerCase());
-        }
-      }
-    }
-
-    for (const [name, range] of defined) {
-      if (out.length >= MAX_DIAGNOSTICS) return;
-      if (!used.has(name)) {
-        out.push(info(toRange(range),
-          `ACL '${name}' is defined but never used in an if/unless condition in this section.`));
-      }
-    }
-  }
-}
-
 // ─── Exported functions ───────────────────────────────────────────────────────
 
 export function validateUnreferencedSymbols(doc: HaproxyDocument, out: Diagnostic[]): void {
   if (out.length >= MAX_DIAGNOSTICS) return;
   checkUnreferencedBackends(doc, out);
   checkUnreferencedDefaults(doc, out);
-  checkUnusedAcls(doc, out);
 }
 
 export function validateCrossReferences(doc: HaproxyDocument, out: Diagnostic[]): void {

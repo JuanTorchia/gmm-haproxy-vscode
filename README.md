@@ -51,12 +51,26 @@ Select your HAProxy version and get real-time diagnostics tailored to it. Direct
 - **Errors** — unknown directives, wrong section, removed features, syntax issues
 - **Warnings** — deprecated directives with upgrade hints
 - **Cross-references** — `use_backend` pointing to an undefined backend
+- **Routing logic** — catches the rule-order mistakes that HAProxy accepts silently (see below)
 
 ![Validation diagnostics demo](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/03-validation.gif)
 
 Focused demo config: [`docs/demo-configs/09-undefined-backend.cfg`](docs/demo-configs/09-undefined-backend.cfg)
 
 ![Undefined backend diagnostic screenshot](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/09-undefined-backend.gif)
+
+---
+
+### Routing Logic Lint
+HAProxy loads these configs without errors, yet they do not route the way they read. Each check is conservative — when in doubt it stays quiet — and can be turned off on its own (see [Configuration](#configuration)).
+
+| Check | Severity | Example |
+|---|---|---|
+| Rule written after a rule HAProxy evaluates later | Warning | `http-request set-header` below `redirect` or `use_backend` still runs first — HAProxy evaluates `tcp-request` → `http-request` → `redirect` → `use_backend` → `use-server`, not line order |
+| Unreachable routing | Warning / Information | `use_backend api if is_api` below an unconditional `use_backend app` never matches, and `default_backend` is never used |
+| Unused ACL | Information (faded) | `acl is_legacy ...` never referenced in its section |
+| Missing timeouts | Warning | a `frontend` without `timeout client`, or a `backend` with servers and no `timeout connect` / `timeout server`, neither locally nor through `defaults` / `from` |
+| Missing ACL or map file | Information | `acl blocked src -f /etc/haproxy/blocklist.acl` when the file is not next to the config or in the workspace |
 
 ---
 
@@ -199,6 +213,11 @@ All settings are available under `File → Preferences → Settings → HAProxy`
 |---|---|---|
 | `haproxy.version` | `3.2` | HAProxy version to validate against |
 | `haproxy.validate.enable` | `true` | Enable/disable live validation |
+| `haproxy.validate.ruleOrder` | `true` | Warn when a rule is written after a rule HAProxy evaluates later. |
+| `haproxy.validate.unreachableBackends` | `true` | Warn about use_backend/default_backend rules shadowed by an unconditional use_backend. |
+| `haproxy.validate.unusedAcls` | `true` | Report ACLs that are defined but never used in their section. |
+| `haproxy.validate.missingTimeouts` | `true` | Warn about frontends, backends and listen sections without client/connect/server timeouts. |
+| `haproxy.validate.missingFiles` | `true` | Report acl -f and map() files that cannot be found next to the config or in the workspace. |
 | `haproxy.completion.enable` | `true` | Enable/disable autocompletion |
 | `haproxy.trace.server` | `off` | LSP trace level (`off` / `messages` / `verbose`) |
 | `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a Marketplace rating after regular use (at most twice) |

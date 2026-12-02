@@ -7,6 +7,16 @@ export enum DiagnosticSeverity {
   Hint = 4,
 }
 
+export enum DiagnosticTag {
+  Unnecessary = 1,
+  Deprecated = 2,
+}
+
+export interface DiagnosticRelatedInformation {
+  location: { uri: string; range: Range };
+  message: string;
+}
+
 export enum CompletionItemKind {
   Keyword = 14,
   Property = 10,
@@ -35,6 +45,8 @@ export interface Diagnostic {
   range: Range;
   message: string;
   source?: string;
+  tags?: DiagnosticTag[];
+  relatedInformation?: DiagnosticRelatedInformation[];
 }
 
 export interface CompletionItem {

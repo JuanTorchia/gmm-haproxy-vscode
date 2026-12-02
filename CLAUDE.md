@@ -80,6 +80,7 @@ gmm-haproxy-vscode/
 │   │   ├── documentState.ts       # AST cache, debounce timers, shutdown cleanup
 │   │   ├── documentPipeline.ts    # parse + debounced validation + oversized gating
 │   │   ├── configPresence.ts
+│   │   ├── fileLookup.ts          # existence-only probe for acl -f / map() references
 │   │   ├── parser/
 │   │   │   ├── parser.ts          # AST construction (sections, directives, mode)
 │   │   │   ├── tokenizer.ts       # comments, continuations, quoting, token ranges
@@ -95,6 +96,11 @@ gmm-haproxy-vscode/
 │   │   │       ├── portRule.ts
 │   │   │       ├── sectionRule.ts
 │   │   │       ├── timeoutRule.ts
+│   │   │       ├── ruleOrderRule.ts        # whole-document lint rules from here on
+│   │   │       ├── unreachableBackendRule.ts
+│   │   │       ├── unusedAclRule.ts
+│   │   │       ├── missingTimeoutRule.ts
+│   │   │       ├── missingFileRule.ts
 │   │   │       └── shared.ts      # RuleContext, ruleError, ruleWarning
 │   │   ├── completion/
 │   │   │   ├── completionProvider.ts
@@ -586,6 +592,17 @@ if a rule ships with a different severity than documented here, one of the two i
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | `use_backend` / `default_backend` references an undefined name | Warning | `validatorCrossRef.ts` |
 | Selected HAProxy version has reached end of life | Warning | `validator.ts` |
+| Rule written after a rule HAProxy evaluates later (`http-request` below `redirect`/`use_backend`, …) | Warning | `rules/ruleOrderRule.ts` |
+| `use_backend` after an unconditional static `use_backend` | Warning | `rules/unreachableBackendRule.ts` |
+| `default_backend` made unused by an unconditional static `use_backend` | Information | `rules/unreachableBackendRule.ts` |
+| ACL defined but never used in its proxy section | Information + `Unnecessary` tag | `rules/unusedAclRule.ts` |
+| Proxy without client/connect/server timeout, locally or via `defaults` (full configs only) | Warning | `rules/missingTimeoutRule.ts` |
+| `acl -f` / `map()` file not found next to the config or in the workspace | Information | `rules/missingFileRule.ts` |
+
+The last six are whole-document lint rules (`(doc, context) => Diagnostic[]`), composed by `validator.ts` after the
+per-directive rules and each gated by a `haproxy.validate.<rule>` setting (default on). They report only provable
+cases: overlapping conditions are not compared, dynamic `use_backend %[...]` is never treated as a catch-all, and
+files with neither `global` nor `defaults` are treated as fragments for the timeout check.
 
 A unit-less timeout is a **warning, not an error**, on purpose: `timeout connect 5` is valid HAProxy that loads
 fine, it just means 5 milliseconds rather than the 5 seconds the author almost certainly intended. Erroring on

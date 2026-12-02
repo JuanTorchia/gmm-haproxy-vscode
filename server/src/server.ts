@@ -42,6 +42,7 @@ import { ReferencesProvider } from './references/referencesProvider';
 import { RenameProvider } from './rename/renameProvider';
 import { DocumentState } from './documentState';
 import { DocumentPipeline } from './documentPipeline';
+import { uriToPath } from './fileLookup';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
@@ -52,8 +53,9 @@ const astCache = documentState.astCache;
 let settings: ServerSettings = { ...DEFAULT_SETTINGS };
 let registry: VersionRegistry;
 let hasConfigurationCapability = false;
+let workspaceRoots: readonly string[] = [];
 
-const pipeline = new DocumentPipeline(connection, documentState, () => ({ settings, registry }));
+const pipeline = new DocumentPipeline(connection, documentState, () => ({ settings, registry, workspaceRoots }));
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   hasConfigurationCapability = !!(
@@ -61,6 +63,9 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
   );
 
   registry = new VersionRegistry();
+  workspaceRoots = (params.workspaceFolders ?? [])
+    .map((folder) => uriToPath(folder.uri))
+    .filter((root): root is string => root !== undefined);
 
   return {
     capabilities: {
