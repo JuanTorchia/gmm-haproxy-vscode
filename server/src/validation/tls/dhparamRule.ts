@@ -47,8 +47,8 @@ export function dhPrimeBits(pem: string): number | undefined {
 }
 
 function fileBits(file: DirectiveArg, context: TlsRuleContext): number | undefined {
-  const contents = context.files?.readInWorkspace?.(file.value, MAX_DHPARAM_BYTES);
-  const fromContents = contents ? dhPrimeBits(contents.toString('latin1')) : undefined;
+  const read = context.files?.readReferenced?.(file.value, MAX_DHPARAM_BYTES);
+  const fromContents = read ? dhPrimeBits(read.contents.toString('latin1')) : undefined;
   if (fromContents !== undefined) return fromContents;
   const name = file.value.split(/[\\/]/).pop()?.slice(0, MAX_NAME_LENGTH) ?? '';
   const fromName = SIZE_IN_NAME.exec(name)?.[1];

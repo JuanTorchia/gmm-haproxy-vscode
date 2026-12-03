@@ -106,3 +106,21 @@ suite('TLS lint', () => {
     assert.ok(actions?.some((a) => a.title === "Add 'no-tls-tickets'"), 'Quick fix not offered');
   });
 });
+
+suite('Certificates', () => {
+  test('reports a key mismatch and shows the certificate on hover', async () => {
+    const uri = vscode.Uri.file(path.resolve(__dirname, '../../../test/fixtures/certs/haproxy.cfg'));
+    const cfg = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(cfg);
+    let diags: vscode.Diagnostic[] = [];
+    for (let i = 0; i < 40 && diags.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      diags = vscode.languages.getDiagnostics(cfg.uri);
+    }
+    assert.ok(diags.some((d) => d.code === 'cert-key-mismatch'), `Diagnostics: ${diags.map((d) => String(d.code)).join(', ')}`);
+    const line = cfg.getText().split('\n').findIndex((l) => l.includes('site.pem'));
+    const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider', cfg.uri, new vscode.Position(line, 30));
+    const text = (hovers ?? []).flatMap((h) => h.contents.map((c) => (typeof c === 'string' ? c : c.value))).join('\n');
+    assert.ok(text.includes('**Certificate** `site.pem`'), `Hover: ${text}`);
+  });
+});

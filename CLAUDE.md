@@ -89,6 +89,7 @@ gmm-haproxy-vscode/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
 │   │   │   ├── validatorCrossRef.ts
 │   │   │   ├── suppression.ts     # gmm-lint-disable-line / -next-line comments
+│   │   │   ├── certificates/      # cert-* diagnostics (docs/certificates.md)
 │   │   │   ├── tls/               # TLS lint vs Mozilla profiles (docs/tls-lint.md)
 │   │   │   │   ├── tlsLint.ts     # composes the TLS rules, settings, disabled rules
 │   │   │   │   ├── tlsEndpoints.ts      # ssl-default-* globals + `ssl` bind/server lines
@@ -114,15 +115,20 @@ gmm-haproxy-vscode/
 │   │   │   ├── completionProvider.ts
 │   │   │   ├── completionContext.ts
 │   │   │   └── completionItems.ts
+│   │   ├── certificates/          # shared helper: crt/crt-list/ca-file refs, PEM parsing, loader
+│   │   ├── codelens/
+│   │   │   └── certificateLens.ts # "Open in CertView"
 │   │   ├── hover/
 │   │   │   ├── hoverProvider.ts   # target detection + definition lookup
-│   │   │   └── hoverContent.ts    # Markdown rendering
+│   │   │   ├── hoverContent.ts    # Markdown rendering
+│   │   │   └── certificateHover.ts
 │   │   ├── formatting/
 │   │   │   └── formatter.ts
 │   │   ├── symbols/
 │   │   │   └── symbolsProvider.ts
 │   │   ├── definition/
-│   │   │   └── definitionProvider.ts
+│   │   │   ├── definitionProvider.ts
+│   │   │   └── certificateDefinition.ts
 │   │   ├── references/
 │   │   │   └── referencesProvider.ts
 │   │   ├── rename/
@@ -608,6 +614,7 @@ if a rule ships with a different severity than documented here, one of the two i
 | ACL defined but never used in its proxy section | Information + `Unnecessary` tag | `rules/unusedAclRule.ts` |
 | Proxy without client/connect/server timeout, locally or via `defaults` (full configs only) | Warning | `rules/missingTimeoutRule.ts` |
 | `acl -f` / `map()` file not found next to the config or in the workspace | Information | `rules/missingFileRule.ts` |
+| Referenced certificate expired / expiring, key mismatch (Error), encrypted key, crt-list SNI outside SANs, chain order / incomplete (`cert-*` rule IDs) | Error / Warning / Information | `certificates/certificateLint.ts`, see `docs/certificates.md` |
 | TLS lint vs Mozilla profile (`tls-*` rule IDs: weak protocol/cipher/dhparam = Warning, the rest Information) | Warning / Information | `tls/*.ts`, see `docs/tls-lint.md` |
 
 The TLS lint is gated by `haproxy.tls.lint.enable` / `haproxy.tls.lint.disabledRules` and checks against

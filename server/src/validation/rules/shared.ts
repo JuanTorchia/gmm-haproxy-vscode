@@ -82,13 +82,23 @@ export interface FileLookup {
    */
   exists(absolutePath: string): boolean;
   /**
-   * Reads a referenced file when it resolves inside the workspace, symlinks included.
+   * Reads a referenced file. It is looked up inside the workspace first (symlinks
+   * may not lead out of it); only with `allowOutsideWorkspace` is the path also
+   * read as written.
    *
    * @param reference - Path as written in the config.
    * @param maxBytes - Larger files are not read.
-   * @returns The contents, or `undefined` when not found, outside the workspace or too large.
+   * @param allowOutsideWorkspace - The user's opt-in to read outside the workspace.
+   * @returns The file, or `undefined` when not found, not allowed or too large.
    */
-  readInWorkspace?(reference: string, maxBytes: number): Buffer | undefined;
+  readReferenced?(reference: string, maxBytes: number, allowOutsideWorkspace?: boolean): ReadFile | undefined;
+}
+
+/** A file read on behalf of a rule or provider. */
+export interface ReadFile {
+  /** Absolute path that was read. */
+  readonly path: string;
+  readonly contents: Buffer;
 }
 
 /**

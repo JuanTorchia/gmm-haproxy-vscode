@@ -1,0 +1,4 @@
+# crt-list for the certificate tests
+site.pem [alpn h2 ssl-min-ver TLSv1.2] example.test www.example.test
+
+mismatch.pem other.example.org *.api.example.test !secure.example.test

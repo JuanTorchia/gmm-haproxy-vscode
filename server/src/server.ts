@@ -26,6 +26,8 @@ import {
   WorkspaceEdit,
   RenameParams,
   PrepareRenameParams,
+  CodeLens,
+  CodeLensParams,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { CompletionProvider } from './completion/completionProvider';
@@ -42,7 +44,11 @@ import { ReferencesProvider } from './references/referencesProvider';
 import { RenameProvider } from './rename/renameProvider';
 import { DocumentState } from './documentState';
 import { DocumentPipeline } from './documentPipeline';
-import { uriToPath } from './fileLookup';
+import { createFileLookup, uriToPath } from './fileLookup';
+import { CertificateLoader } from './certificates/certificateLoader';
+import { provideCertificateHover } from './hover/certificateHover';
+import { provideCertificateLenses } from './codelens/certificateLens';
+import { provideCertificateDefinition } from './definition/certificateDefinition';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
@@ -82,6 +88,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
       documentHighlightProvider: true,
       renameProvider: { prepareProvider: true },
       codeActionProvider: true,
+      codeLensProvider: { resolveProvider: false },
       foldingRangeProvider: true,
     },
   };
@@ -136,8 +143,16 @@ connection.onHover((params: HoverParams): Hover | null => {
   const doc = documents.get(params.textDocument.uri);
   const ast = astCache.get(params.textDocument.uri);
   if (!doc || !ast) return null;
+  const certificate = provideCertificateHover(ast, params.position, certificateLoader(doc.uri));
+  if (certificate) return certificate;
   const provider = new HoverProvider(registry, settings.version);
   return provider.provideHover(ast, params.position);
+});
+
+connection.onCodeLens((params: CodeLensParams): CodeLens[] => {
+  const ast = astCache.get(params.textDocument.uri);
+  if (!ast || !settings.certViewCodeLens) return [];
+  return provideCertificateLenses(ast, certificateLoader(params.textDocument.uri));
 });
 
 connection.onFoldingRanges((params: FoldingRangeParams): FoldingRange[] => {
@@ -155,7 +170,8 @@ connection.onCodeAction((params: CodeActionParams): CodeAction[] => {
 connection.onDefinition((params: DefinitionParams): Location | null => {
   const ast = astCache.get(params.textDocument.uri);
   if (!ast) return null;
-  return new DefinitionProvider().provideDefinition(ast, params.position);
+  return provideCertificateDefinition(ast, params.position, certificateLoader(params.textDocument.uri)) ??
+    new DefinitionProvider().provideDefinition(ast, params.position);
 });
 
 connection.onDocumentHighlight((params: DocumentHighlightParams): DocumentHighlight[] => {
@@ -194,6 +210,10 @@ connection.onDocumentFormatting((params: DocumentFormattingParams): TextEdit[] =
   const provider = new FormattingProvider();
   return provider.format(doc, params.options);
 });
+
+function certificateLoader(uri: string): CertificateLoader {
+  return new CertificateLoader(createFileLookup(uri, workspaceRoots), settings.certificates.allowOutsideWorkspace);
+}
 
 async function refreshSettings(): Promise<void> {
   if (!hasConfigurationCapability) return;

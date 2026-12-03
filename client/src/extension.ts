@@ -17,6 +17,7 @@ import { restartLanguageServer, startLanguageServer } from './languageServerLife
 import { registerHaproxyDetection } from './haproxyDetectionController';
 import { createStartOnce, StartOnce, startWhenHaproxyAppears } from './lazyLanguageServer';
 import { registerRatingPrompt } from './ratingPromptController';
+import { filterCertViewLenses, isCertViewInstalled, OPEN_IN_CERTVIEW_COMMAND, openInCertView } from './certView';
 
 let client: LanguageClient | undefined;
 let statusBarItem: StatusBarItem | undefined;
@@ -70,6 +71,14 @@ function createLanguageClient(context: ExtensionContext): LanguageClient {
     },
     outputChannelName: 'HAProxy',
     traceOutputChannel: window.createOutputChannel('HAProxy (Trace)', { log: true }),
+    // Certificate hovers link to "Open in CertView"; trust only that command.
+    markdown: { isTrusted: { enabledCommands: [OPEN_IN_CERTVIEW_COMMAND] } },
+    middleware: {
+      provideCodeLenses: async (document, token, next) => {
+        const lenses = await next(document, token);
+        return lenses ? filterCertViewLenses(lenses, isCertViewInstalled()) : lenses;
+      },
+    },
   };
 
   return new LanguageClient('haproxy', 'HAProxy Language Server', serverOptions, clientOptions);
@@ -109,6 +118,8 @@ function registerCommands(
       });
     })
   );
+
+  context.subscriptions.push(commands.registerCommand(OPEN_IN_CERTVIEW_COMMAND, openInCertView));
 
   context.subscriptions.push(
     commands.registerCommand('haproxy.selectVersion', async () => {

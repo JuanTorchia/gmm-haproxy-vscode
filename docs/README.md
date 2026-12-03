@@ -16,6 +16,7 @@ Complete technical reference for the HAProxy Config VSCode Extension codebase.
 | [testing.md](./testing.md) | Jest setup, mock strategy, what to test, coverage requirements, CI |
 | [development.md](./development.md) | Setup, npm scripts, workflow, adding new features, debugging, release checklist |
 | [tls-lint.md](./tls-lint.md) | TLS lint contract shared with gmm-nginx-vscode: rule IDs, settings, suppression comments, Mozilla catalog |
+| [certificates.md](./certificates.md) | Certificate hover, diagnostics and CertView contract shared with gmm-nginx-vscode |
 | [haproxy-domain.md](./haproxy-domain.md) | HAProxy config format, sections, proxy matrix, mode, versioning, validation rules |
 
 ---

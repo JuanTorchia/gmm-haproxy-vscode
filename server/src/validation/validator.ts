@@ -16,6 +16,8 @@ import { unusedAclRule } from './rules/unusedAclRule';
 import { missingTimeoutRule } from './rules/missingTimeoutRule';
 import { missingFileRule } from './rules/missingFileRule';
 import { DEFAULT_TLS_LINT, TlsLintSettings, tlsLint } from './tls/tlsLint';
+import { certificateLint } from './certificates/certificateLint';
+import { CertificateSettings, DEFAULT_CERTIFICATE_SETTINGS } from '../certificates/options';
 
 const MAX_DIAGNOSTICS = 100;
 
@@ -70,6 +72,10 @@ export interface ValidationOptions {
   readonly files?: FileLookup;
   /** TLS lint profile and switches. Defaults to the intermediate profile, all rules on. */
   readonly tls?: TlsLintSettings;
+  /** Certificate inspection. Defaults to on, workspace files only, 30-day expiry warning. */
+  readonly certificates?: CertificateSettings;
+  /** Reference time for certificate expiry. Defaults to the current time. */
+  readonly now?: Date;
 }
 
 /**
@@ -131,6 +137,10 @@ export class ValidationProvider {
       if (lint[toggle]) out.push(...rule(doc, context));
     }
     if (out.length < MAX_DIAGNOSTICS) out.push(...tlsLint(doc, this.options.tls ?? DEFAULT_TLS_LINT, this.options.files));
+    if (out.length < MAX_DIAGNOSTICS) {
+      const certificates = this.options.certificates ?? DEFAULT_CERTIFICATE_SETTINGS;
+      out.push(...certificateLint(doc, certificates, this.options.files, this.options.now ?? new Date()));
+    }
   }
 
   private validateSection(section: HaproxySection, out: Diagnostic[]): void {
