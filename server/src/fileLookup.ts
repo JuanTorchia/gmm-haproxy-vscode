@@ -36,6 +36,25 @@ function realPath(absolutePath: string): string | undefined {
   }
 }
 
+/** Reads a regular file of at most `maxBytes`; size check and read share one descriptor. */
+function readSmallFile(file: string, maxBytes: number): Buffer | undefined {
+  let fd: number | undefined;
+  try {
+    // Callers confine `file` to the workspace.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    fd = fs.openSync(file, 'r');
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > maxBytes) return undefined;
+    // Reads the descriptor opened above, not a path.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    return fs.readFileSync(fd);
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
 /**
  * Reads the first candidate of `reference` under `roots` whose real path (symlinks
  * resolved) is still inside one of them. Absolute references are never read as-is.
@@ -45,12 +64,8 @@ function readInside(roots: readonly string[], reference: string, maxBytes: numbe
   for (const candidate of referenceCandidates(reference, roots)) {
     const real = realPath(candidate);
     if (!real || !realRoots.some((root) => isInside(root, real))) continue;
-    // Confined to the workspace above; size-capped before reading.
-    // eslint-disable-next-line security/detect-non-literal-fs-filename
-    const stat = fs.statSync(real, { throwIfNoEntry: false });
-    if (!stat?.isFile() || stat.size > maxBytes) continue;
-    // eslint-disable-next-line security/detect-non-literal-fs-filename
-    return fs.readFileSync(real);
+    const contents = readSmallFile(real, maxBytes);
+    if (contents) return contents;
   }
   return undefined;
 }

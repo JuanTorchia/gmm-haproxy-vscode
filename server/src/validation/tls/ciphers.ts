@@ -20,7 +20,8 @@ const WEAK_KEYWORDS: ReadonlyMap<string, string> = new Map([
 const WEAK_PATTERNS: readonly (readonly [RegExp, string])[] = [
   [/NULL/i, 'NULL (no encryption or no authentication)'],
   [/^(?:ADH|AECDH)\b/i, 'anonymous key exchange'],
-  [/^EXP|EXPORT/i, 'EXPORT'],
+  [/^EXP/i, 'EXPORT'],
+  [/EXPORT/i, 'EXPORT'],
   [/RC4/i, 'RC4'],
   [/DES/i, '3DES/DES'],
   [/MD5/i, 'MD5'],
