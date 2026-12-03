@@ -1,3 +1,5 @@
+import { scanUpdateArgs } from '../shared/updateArgs';
+
 // ── Context detection ────────────────────────────────────────────────────────
 
 export type CompletionContext =
@@ -19,7 +21,9 @@ export type CompletionContext =
   | { kind: 'server-name' }
   | { kind: 'cache-name' }
   | { kind: 'resolvers-name' }
-  | { kind: 'peers-name' };
+  | { kind: 'peers-name' }
+  | { kind: 'update-param' }
+  | { kind: 'update-value' };
 
 /**
  * Parse the line prefix up to the cursor and determine what kind of completion
@@ -43,6 +47,7 @@ export function parseLineContext(linePrefix: string): CompletionContext {
     detectHttpContext(first, second, tokenCount, sp) ??
     detectTcpContext(first, second, tokenCount, sp) ??
     detectServerContext(first, last, tokenCount, sp) ??
+    detectUpdateContext(tokens, sp) ??
     { kind: 'directive' }
   );
 }
@@ -53,6 +58,14 @@ export function tokenize(line: string): string[] {
 }
 
 // ─── Private detectors ────────────────────────────────────────────────────────
+
+/** `update` (dynamic-update) → keywords, or nothing while a keyword still expects a value */
+function detectUpdateContext(tokens: string[], sp: boolean): CompletionContext | null {
+  if (tokens[0]?.toLowerCase() !== 'update' || (!sp && tokens.length === 1)) return null;
+  const args = sp ? tokens.slice(1) : tokens.slice(1, -1);
+  const last = scanUpdateArgs(args).at(-1);
+  return last && last.missing > 0 ? { kind: 'update-value' } : { kind: 'update-param' };
+}
 
 /** Section header (col 0): `from <defaults-name>` completion */
 function detectFromContext(tokens: string[], linePrefix: string): CompletionContext | null {

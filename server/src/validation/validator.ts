@@ -10,6 +10,7 @@ import { actionKeywordRule } from './rules/actionRule';
 import { timeoutValueRule } from './rules/timeoutRule';
 import { portRangeRule } from './rules/portRule';
 import { arityRule } from './rules/arityRule';
+import { updateRule } from './rules/updateRule';
 import { ruleOrderRule } from './rules/ruleOrderRule';
 import { unreachableBackendRule } from './rules/unreachableBackendRule';
 import { unusedAclRule } from './rules/unusedAclRule';
@@ -33,6 +34,7 @@ const DIRECTIVE_RULES: readonly DirectiveRule[] = [
   timeoutValueRule,
   portRangeRule,
   arityRule,
+  updateRule,
 ];
 
 /** A whole-document lint strategy: looks across directives and sections. */

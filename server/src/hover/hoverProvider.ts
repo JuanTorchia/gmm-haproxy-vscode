@@ -9,7 +9,10 @@ import {
   buildFetchDeclContent,
   buildFetchMethodContent,
   buildPredefinedAclContent,
+  buildUpdateParamContent,
 } from './hoverContent';
+import { UpdateParamDef } from '../data/update-params';
+import { scanUpdateArgs } from '../shared/updateArgs';
 
 /**
  * Provides hover documentation for HAProxy directives, action sub-keywords,
@@ -78,6 +81,12 @@ export class HoverProvider {
         }
         return null;
       }
+
+      case 'update-param':
+        return {
+          contents: { kind: MarkupKind.Markdown, value: buildUpdateParamContent(target.def) },
+          range: toRange(target.token.range),
+        };
     }
   }
 
@@ -105,6 +114,11 @@ export class HoverProvider {
 
         // 2. Check arg tokens
         const kwName = directive.keyword.value.toLowerCase();
+        if (kwName === 'update' && section.type === 'dynamic-update') {
+          const updateHit = this.findUpdateParam(directive, position);
+          if (updateHit) return updateHit;
+          continue;
+        }
         for (let i = 0; i < directive.args.length; i++) {
           const arg = directive.args[i];
           if (!arg) continue;
@@ -155,6 +169,17 @@ export class HoverProvider {
     return null;
   }
 
+  /** Keyword of an `update` line under the cursor; values are not hovered. */
+  private findUpdateParam(directive: HaproxyDirective, position: Position): HoverTarget | null {
+    for (const slot of scanUpdateArgs(directive.args.map((a) => a.value))) {
+      const token = directive.args[slot.index];
+      if (slot.def && token && this.checkToken(token, position)) {
+        return { type: 'update-param', def: slot.def, token };
+      }
+    }
+    return null;
+  }
+
   /** Returns true if the cursor position is within the token's range. */
   private checkToken(token: Token, position: Position): boolean {
     return (
@@ -185,6 +210,11 @@ type HoverTarget =
       name: string;
       token: Token;
       section: HaproxySection;
+    }
+  | {
+      type: 'update-param';
+      def: UpdateParamDef;
+      token: Token;
     };
 
 // ── Helpers ──────────────────────────────────────────────────────────────
