@@ -45,6 +45,8 @@ export interface Diagnostic {
   range: Range;
   message: string;
   source?: string;
+  code?: string | number;
+  data?: unknown;
   tags?: DiagnosticTag[];
   relatedInformation?: DiagnosticRelatedInformation[];
 }

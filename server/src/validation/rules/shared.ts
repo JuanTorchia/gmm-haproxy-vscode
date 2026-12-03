@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, SectionType, SourceRange } from '../../parser/ast';
 import { DirectiveDefinition, VersionRegistry } from '../../registry/versionRegistry';
@@ -80,6 +81,51 @@ export interface FileLookup {
    * @returns Whether a file exists at that path.
    */
   exists(absolutePath: string): boolean;
+  /**
+   * Reads a referenced file when it resolves inside the workspace, symlinks included.
+   *
+   * @param reference - Path as written in the config.
+   * @param maxBytes - Larger files are not read.
+   * @returns The contents, or `undefined` when not found, outside the workspace or too large.
+   */
+  readInWorkspace?(reference: string, maxBytes: number): Buffer | undefined;
+}
+
+/**
+ * @param root - Absolute directory.
+ * @param candidate - Absolute path.
+ * @returns Whether `candidate` is `root` or lies below it.
+ */
+export function isInside(root: string, candidate: string): boolean {
+  const relative = path.relative(root, candidate);
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+/**
+ * Candidate locations for a referenced file: every trailing part of it under each
+ * search root. `/etc/haproxy/maps/hosts.map` is found as
+ * `<root>/etc/haproxy/maps/hosts.map`, `<root>/maps/hosts.map`, … so a repository
+ * that mirrors the production layout is recognised.
+ *
+ * The reference itself is never probed: it comes from untrusted config text, and
+ * an absolute or UNC path (`\\host\share`) would reach outside the workspace.
+ * Candidates that `..` would lead out of their root are dropped for the same reason.
+ *
+ * @param reference - Path as written in the config.
+ * @param roots - Absolute directories to look under.
+ * @returns Candidate absolute paths, most specific first.
+ */
+export function referenceCandidates(reference: string, roots: readonly string[]): string[] {
+  const parts = reference.split(/[\\/]+/).filter((p) => p.length > 0 && p !== '.');
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const suffix = parts.slice(i);
+    for (const root of roots) {
+      const candidate = path.join(root, ...suffix);
+      if (isInside(root, candidate)) out.push(candidate);
+    }
+  }
+  return out;
 }
 
 /**

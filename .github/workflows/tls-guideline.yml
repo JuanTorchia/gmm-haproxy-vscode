@@ -1,0 +1,27 @@
+name: TLS guideline drift
+
+# Fails when Mozilla publishes a TLS guideline newer than the pinned one, or when
+# the committed catalog no longer matches it. Fix by updating GUIDELINE_VERSION in
+# scripts/generate-tls-profiles.cjs, running `npm run tls:generate` and opening a
+# PR here and in gmm-nginx-vscode (docs/tls-lint.md).
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Compare TLS profiles with the Mozilla guideline
+        run: npm run tls:check

@@ -158,6 +158,48 @@
           "description": "Report acl -f and map() files that cannot be found next to the config or in the workspace.",
           "markdownDescription": "Report `acl ... -f <file>` and `map(<file>)` references that cannot be found next to the config or in the workspace (production paths such as `/etc/haproxy/maps/hosts.map` are also searched as `<workspace>/maps/hosts.map`, …). Information only — turn it off when these files exist only on the load balancer."
         },
+        "haproxy.tls.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check TLS settings against the Mozilla Server Side TLS guidelines.",
+          "markdownDescription": "Check `bind`/`server` TLS options and the global `ssl-default-*` settings against the [Mozilla Server Side TLS guidelines](https://ssl-config.mozilla.org/) (guideline 6.0): weak protocols and ciphers, HSTS, cipher order, DH parameters and session tickets. Findings are warnings or information, never errors."
+        },
+        "haproxy.tls.profile": {
+          "type": "string",
+          "default": "intermediate",
+          "enum": [
+            "intermediate",
+            "modern"
+          ],
+          "enumDescriptions": [
+            "Mozilla intermediate: TLSv1.2 and TLSv1.3, recommended for general-purpose servers.",
+            "Mozilla modern: TLSv1.3 only, for services whose clients are all recent."
+          ],
+          "description": "Mozilla TLS profile the TLS lint checks against.",
+          "markdownDescription": "Mozilla Server Side TLS profile the TLS lint checks against. `intermediate` allows TLSv1.2 and TLSv1.3; `modern` allows only TLSv1.3."
+        },
+        "haproxy.tls.lint.disabledRules": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string",
+            "enum": [
+              "tls-weak-protocol",
+              "tls-protocol-not-in-profile",
+              "tls-weak-cipher",
+              "tls-cipher-not-in-profile",
+              "tls-hsts-missing",
+              "tls-hsts-short-max-age",
+              "tls-ocsp-no-resolver",
+              "tls-prefer-server-ciphers",
+              "tls-weak-dhparam",
+              "tls-session-tickets"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "TLS lint rule IDs that are never reported.",
+          "markdownDescription": "TLS lint rule IDs that are never reported, e.g. `tls-session-tickets`. To silence one line instead, add `# gmm-lint-disable-line <rule-id>` at its end or `# gmm-lint-disable-next-line <rule-id>` above it."
+        },
         "haproxy.completion.enable": {
           "type": "boolean",
           "default": true,
@@ -211,6 +253,8 @@
     "package": "vsce package",
     "package:check": "node scripts/check-vsix-contents.cjs",
     "demo:gifs": "node scripts/generate-demo-gifs.cjs",
+    "tls:generate": "node scripts/generate-tls-profiles.cjs",
+    "tls:check": "node scripts/generate-tls-profiles.cjs --check",
     "publish": "vsce publish"
   },
   "devDependencies": {

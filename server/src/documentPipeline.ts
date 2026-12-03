@@ -8,6 +8,7 @@ import { MAX_VALIDATION_LINE_COUNT, shouldSkipValidationForLineCount } from './d
 import { DocumentState } from './documentState';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup } from './fileLookup';
+import { applySuppressions } from './validation/suppression';
 
 const VALIDATION_DEBOUNCE_MS = 400;
 
@@ -91,9 +92,10 @@ export class DocumentPipeline {
     }
     const validator = new ValidationProvider(registry, settings.version, {
       lint: settings.lint,
-      files: settings.lint.missingFiles ? createFileLookup(doc.uri, workspaceRoots) : undefined,
+      files: createFileLookup(doc.uri, workspaceRoots),
+      tls: settings.tls,
     });
-    const diagnostics = validator.validate(ast);
+    const diagnostics = applySuppressions(validator.validate(ast), doc.getText());
     void this.connection.sendDiagnostics({ uri: doc.uri, diagnostics });
   }
 

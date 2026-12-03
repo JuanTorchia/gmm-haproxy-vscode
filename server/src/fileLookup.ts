@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
-import { FileLookup } from './validation/rules/shared';
+import { FileLookup, isInside, referenceCandidates } from './validation/rules/shared';
 
 const FILE_SCHEME = 'file:';
 
@@ -26,9 +26,54 @@ function isFile(absolutePath: string): boolean {
   return fs.statSync(absolutePath, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
+function realPath(absolutePath: string): string | undefined {
+  try {
+    // Resolved only to check the result stays inside the workspace before any read.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    return fs.realpathSync(absolutePath);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Reads a regular file of at most `maxBytes`; size check and read share one descriptor. */
+function readSmallFile(file: string, maxBytes: number): Buffer | undefined {
+  let fd: number | undefined;
+  try {
+    // Callers confine `file` to the workspace.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    fd = fs.openSync(file, 'r');
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > maxBytes) return undefined;
+    // Reads the descriptor opened above, not a path.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    return fs.readFileSync(fd);
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
 /**
- * Builds the file lookup used to check `-f` / `map()` references of one document.
- * Only existence is probed — file contents are never read.
+ * Reads the first candidate of `reference` under `roots` whose real path (symlinks
+ * resolved) is still inside one of them. Absolute references are never read as-is.
+ */
+function readInside(roots: readonly string[], reference: string, maxBytes: number): Buffer | undefined {
+  const realRoots = roots.map(realPath).filter((r): r is string => r !== undefined);
+  for (const candidate of referenceCandidates(reference, roots)) {
+    const real = realPath(candidate);
+    if (!real || !realRoots.some((root) => isInside(root, real))) continue;
+    const contents = readSmallFile(real, maxBytes);
+    if (contents) return contents;
+  }
+  return undefined;
+}
+
+/**
+ * Builds the file lookup used to check file references of one document.
+ * `-f` / `map()` references are only probed for existence; contents are read
+ * only through `readInWorkspace`, which never leaves the workspace folders.
  *
  * @param documentUri - URI of the config being validated.
  * @param workspaceRoots - Absolute paths of the open workspace folders.
@@ -37,8 +82,13 @@ function isFile(absolutePath: string): boolean {
 export function createFileLookup(documentUri: string, workspaceRoots: readonly string[]): FileLookup | undefined {
   const documentPath = uriToPath(documentUri);
   if (!documentPath) return undefined;
+  const configDir = path.dirname(documentPath);
+  const readRoots = workspaceRoots.some((root) => isInside(root, configDir))
+    ? [configDir, ...workspaceRoots]
+    : workspaceRoots;
   return {
-    searchRoots: [path.dirname(documentPath), ...workspaceRoots],
+    searchRoots: [configDir, ...workspaceRoots],
     exists: isFile,
+    readInWorkspace: (reference, maxBytes) => readInside(readRoots, reference, maxBytes),
   };
 }
