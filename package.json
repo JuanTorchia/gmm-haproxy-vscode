@@ -200,6 +200,31 @@
           "description": "TLS lint rule IDs that are never reported.",
           "markdownDescription": "TLS lint rule IDs that are never reported, e.g. `tls-session-tickets`. To silence one line instead, add `# gmm-lint-disable-line <rule-id>` at its end or `# gmm-lint-disable-next-line <rule-id>` above it."
         },
+        "haproxy.certificates.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Inspect the certificates and keys that crt and crt-list point to.",
+          "markdownDescription": "Inspect the certificates and keys that `crt` and `crt-list` point to: expired or expiring certificates, a private key that does not match, crt-list SNI filters outside the certificate's SANs, and chains that are out of order or lack the intermediate. Only files inside the workspace are read, and private keys are never shown."
+        },
+        "haproxy.certificates.expiryWarningDays": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 0,
+          "description": "Warn when a certificate expires within this many days.",
+          "markdownDescription": "Warn when a certificate referenced by `crt` or `crt-list` expires within this many days."
+        },
+        "haproxy.certificates.allowOutsideWorkspace": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also read certificate and key files outside the workspace folders.",
+          "markdownDescription": "Also read certificate and key files outside the workspace folders (for example `/etc/haproxy/certs/…` on this machine) for hovers, navigation and diagnostics. Off by default: such files are skipped silently."
+        },
+        "haproxy.certView.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show an Open in CertView CodeLens above crt and ca-file paths.",
+          "markdownDescription": "Show an **Open in CertView** CodeLens above `crt` and `ca-file` paths when the [CertView](https://marketplace.visualstudio.com/items?itemName=gmm.certview) extension is installed."
+        },
         "haproxy.completion.enable": {
           "type": "boolean",
           "default": true,
@@ -233,8 +258,20 @@
       {
         "command": "haproxy.selectVersion",
         "title": "HAProxy: Select Version"
+      },
+      {
+        "command": "haproxy.openInCertView",
+        "title": "HAProxy: Open Certificate in CertView"
       }
-    ]
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "haproxy.openInCertView",
+          "when": "false"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run build",
@@ -248,7 +285,7 @@
     "lint": "eslint . && node scripts/check-vscode-types.cjs",
     "lint:fix": "eslint . --fix",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating",
+    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating test/certificates",
     "test:integration": "node ./test/integration/runTests.js",
     "package": "vsce package",
     "package:check": "node scripts/check-vsix-contents.cjs",

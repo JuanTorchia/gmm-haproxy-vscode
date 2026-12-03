@@ -101,6 +101,21 @@ The same rule IDs, settings and comments are used by the [NGINX Config](https://
 
 ---
 
+### Certificate Insights
+Hover a `crt`, `crt-list` or `ca-file` path to see what is behind it: subject, SANs, issuer, validity, days left, the chain and whether the private key in the PEM (or its `.key` sidecar) matches — never the key itself. Press `F12` to open the file, or use the **Open in CertView** CodeLens when the [CertView](https://marketplace.visualstudio.com/items?itemName=gmm.certview) extension is installed.
+
+| Rule ID | Severity | Example |
+|---|---|---|
+| `cert-expired` / `cert-expiring` | Warning | A certificate (leaf or chain) expired, or expires within `haproxy.certificates.expiryWarningDays` (30) days |
+| `cert-key-mismatch` | Error | The private key does not belong to the served certificate — HAProxy refuses to start |
+| `cert-key-unverifiable` | Information | The private key is encrypted, so it cannot be checked |
+| `cert-name-mismatch` | Warning | A `crt-list` SNI filter not covered by the certificate's SANs |
+| `cert-chain-order` / `cert-chain-incomplete` | Information | Intermediate written before the leaf, or missing (unless `issuers-chain-path` is set) |
+
+Only files inside the workspace are read (symlinks included); certificates that live only on the load balancer are skipped silently. Opt in to reading local paths outside the workspace with `haproxy.certificates.allowOutsideWorkspace`. Details: [docs/certificates.md](docs/certificates.md).
+
+---
+
 ### Hover Documentation
 Hover over any directive for instant reference: signature, description, valid sections, version availability, and a direct link to the HAProxy docs.
 
@@ -248,6 +263,10 @@ All settings are available under `File → Preferences → Settings → HAProxy`
 | `haproxy.tls.lint.enable` | `true` | Check TLS settings against the Mozilla Server Side TLS guidelines. |
 | `haproxy.tls.profile` | `intermediate` | Mozilla profile to check against: `intermediate` or `modern`. |
 | `haproxy.tls.lint.disabledRules` | `[]` | TLS lint rule IDs that are never reported. |
+| `haproxy.certificates.diagnostics` | `true` | Report expiry, key, name and chain problems of `crt` / `crt-list` certificates. |
+| `haproxy.certificates.expiryWarningDays` | `30` | Warn when a certificate expires within this many days. |
+| `haproxy.certificates.allowOutsideWorkspace` | `false` | Also read certificate and key files outside the workspace folders. |
+| `haproxy.certView.codeLens` | `true` | Show an **Open in CertView** CodeLens above `crt` and `ca-file` paths (needs CertView). |
 | `haproxy.completion.enable` | `true` | Enable/disable autocompletion |
 | `haproxy.trace.server` | `off` | LSP trace level (`off` / `messages` / `verbose`) |
 | `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a Marketplace rating after regular use (at most twice) |

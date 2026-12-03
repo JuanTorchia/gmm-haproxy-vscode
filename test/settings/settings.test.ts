@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, parseServerSettings } from '../../server/src/settings';
 import { DEFAULT_LINT_TOGGLES } from '../../server/src/validation/validator';
 import { DEFAULT_TLS_LINT } from '../../server/src/validation/tls/tlsLint';
+import { DEFAULT_CERTIFICATE_SETTINGS } from '../../server/src/certificates/options';
 
 describe('parseServerSettings', () => {
   it('reads nested VS Code configuration values', () => {
@@ -16,6 +17,8 @@ describe('parseServerSettings', () => {
       completionEnabled: false,
       lint: DEFAULT_LINT_TOGGLES,
       tls: DEFAULT_TLS_LINT,
+      certificates: DEFAULT_CERTIFICATE_SETTINGS,
+      certViewCodeLens: true,
     });
   });
 
@@ -32,6 +35,8 @@ describe('parseServerSettings', () => {
       completionEnabled: false,
       lint: DEFAULT_LINT_TOGGLES,
       tls: DEFAULT_TLS_LINT,
+      certificates: DEFAULT_CERTIFICATE_SETTINGS,
+      certViewCodeLens: true,
     });
   });
 
@@ -51,6 +56,14 @@ describe('parseServerSettings', () => {
     expect(parseServerSettings({ 'tls.profile': 'modern', 'tls.lint.enable': false }).tls)
       .toEqual({ enabled: false, profile: 'modern', disabledRules: [] });
     expect(parseServerSettings({ tls: { profile: 'old' } }).tls).toEqual(DEFAULT_TLS_LINT);
+  });
+
+  it('reads the certificate settings from nested and flat keys', () => {
+    expect(parseServerSettings({ certificates: { diagnostics: false, expiryWarningDays: 14.7, allowOutsideWorkspace: true }, certView: { codeLens: false } }))
+      .toMatchObject({ certificates: { diagnostics: false, expiryWarningDays: 14, allowOutsideWorkspace: true }, certViewCodeLens: false });
+    expect(parseServerSettings({ 'certificates.expiryWarningDays': 7, 'certView.codeLens': false }))
+      .toMatchObject({ certificates: { ...DEFAULT_CERTIFICATE_SETTINGS, expiryWarningDays: 7 }, certViewCodeLens: false });
+    expect(parseServerSettings({ certificates: { expiryWarningDays: -1 } }).certificates).toEqual(DEFAULT_CERTIFICATE_SETTINGS);
   });
 
   it('reads per-rule lint toggles from nested and flat keys', () => {

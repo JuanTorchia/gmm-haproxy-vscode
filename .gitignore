@@ -25,6 +25,9 @@ serviceaccout.json
 *.crt
 *.cer
 *.kubeconfig
+# Throwaway test certificates and keys (test-only CA, never used anywhere else)
+!test/fixtures/certs/*.pem
+!test/fixtures/certs/*.key
 credentials.json
 firebase-adminsdk*.json
 google-application-credentials*.json

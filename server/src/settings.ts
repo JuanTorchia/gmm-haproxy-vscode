@@ -1,6 +1,7 @@
 import { DEFAULT_LINT_TOGGLES, LintToggles } from './validation/validator';
 import { DEFAULT_TLS_LINT, TlsLintSettings } from './validation/tls/tlsLint';
 import { isTlsProfileName } from './registry/tlsProfiles';
+import { CertificateSettings, DEFAULT_CERTIFICATE_SETTINGS } from './certificates/options';
 
 /** Server-side settings mirroring the contributes.configuration entries. */
 export interface ServerSettings {
@@ -11,6 +12,10 @@ export interface ServerSettings {
   lint: LintToggles;
   /** TLS lint, read from `haproxy.tls.*`. */
   tls: TlsLintSettings;
+  /** Certificate inspection, read from `haproxy.certificates.*`. */
+  certificates: CertificateSettings;
+  /** Show "Open in CertView" CodeLenses (`haproxy.certView.codeLens`). */
+  certViewCodeLens: boolean;
 }
 
 export const DEFAULT_SETTINGS: ServerSettings = {
@@ -19,6 +24,8 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   completionEnabled: true,
   lint: DEFAULT_LINT_TOGGLES,
   tls: DEFAULT_TLS_LINT,
+  certificates: DEFAULT_CERTIFICATE_SETTINGS,
+  certViewCodeLens: true,
 };
 
 /** Normalize raw LSP configuration into server settings. */
@@ -37,6 +44,27 @@ export function parseServerSettings(config: unknown): ServerSettings {
       DEFAULT_SETTINGS.completionEnabled,
     lint: parseLintToggles(config),
     tls: parseTlsLint(config),
+    certificates: parseCertificateSettings(config),
+    certViewCodeLens:
+      readNestedBoolean(config, 'certView', 'codeLens') ??
+      readBoolean(config, 'certView.codeLens') ??
+      DEFAULT_SETTINGS.certViewCodeLens,
+  };
+}
+
+function parseCertificateSettings(config: Record<string, unknown>): CertificateSettings {
+  const read = (key: 'diagnostics' | 'allowOutsideWorkspace'): boolean =>
+    readNestedBoolean(config, 'certificates', key) ??
+    readBoolean(config, `certificates.${key}`) ??
+    DEFAULT_CERTIFICATE_SETTINGS[key];
+  const nested = isRecord(config.certificates) ? config.certificates.expiryWarningDays : undefined;
+  const days = nested ?? config['certificates.expiryWarningDays'];
+  return {
+    diagnostics: read('diagnostics'),
+    expiryWarningDays: typeof days === 'number' && Number.isFinite(days) && days >= 0
+      ? Math.floor(days)
+      : DEFAULT_CERTIFICATE_SETTINGS.expiryWarningDays,
+    allowOutsideWorkspace: read('allowOutsideWorkspace'),
   };
 }
 

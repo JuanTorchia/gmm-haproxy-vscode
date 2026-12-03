@@ -94,6 +94,7 @@ export class DocumentPipeline {
       lint: settings.lint,
       files: createFileLookup(doc.uri, workspaceRoots),
       tls: settings.tls,
+      certificates: settings.certificates,
     });
     const diagnostics = applySuppressions(validator.validate(ast), doc.getText());
     void this.connection.sendDiagnostics({ uri: doc.uri, diagnostics });

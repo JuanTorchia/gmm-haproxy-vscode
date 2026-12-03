@@ -236,7 +236,7 @@ describe('DH parameter files', () => {
   });
 
   it('uses the file contents over the file name when the file is in the workspace', () => {
-    const files = { searchRoots: [], exists: (): boolean => true, readInWorkspace: (): Buffer => Buffer.from(dhPem(1024)) };
+    const files = { searchRoots: [], exists: (): boolean => true, readReferenced: () => ({ path: '/ws/dhparam.pem', contents: Buffer.from(dhPem(1024)) }) };
     const diags = tlsLint(parseLines('global', '    ssl-dh-param-file /etc/haproxy/dhparam.pem'), DEFAULT_TLS_LINT, files) as Diagnostic[];
     expect(codes(diags)).toEqual(['tls-weak-dhparam']);
     expect(diags[0]?.message).toContain('1024 bits');

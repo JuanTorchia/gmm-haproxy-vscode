@@ -9,7 +9,8 @@ async function main() {
     await runTests({
       extensionDevelopmentPath,
       extensionTestsPath,
-      launchArgs: ['--disable-extensions'],
+      // test/fixtures is the workspace, so certificate files there may be read.
+      launchArgs: [path.resolve(__dirname, '../fixtures'), '--disable-extensions'],
     });
   } catch (err) {
     console.error('Integration tests failed:', err);
