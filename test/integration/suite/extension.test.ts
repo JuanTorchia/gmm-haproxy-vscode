@@ -85,3 +85,24 @@ suite('Content detection', () => {
     assert.strictEqual(vscode.languages.getDiagnostics(nginx.uri).length, 0);
   });
 });
+
+suite('TLS lint', () => {
+  test('reports Mozilla profile findings with rule IDs and offers the quick fix', async () => {
+    const uri = vscode.Uri.file(path.resolve(__dirname, '../../../test/fixtures/tls-termination.cfg'));
+    const tls = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(tls);
+    let diags: vscode.Diagnostic[] = [];
+    for (let i = 0; i < 40 && diags.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      diags = vscode.languages.getDiagnostics(tls.uri);
+    }
+    const tickets = diags.find((d) => d.code === 'tls-session-tickets');
+    assert.ok(tickets, `No tls-session-tickets diagnostic in: ${diags.map((d) => String(d.code)).join(', ')}`);
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      'vscode.executeCodeActionProvider',
+      tls.uri,
+      tickets.range
+    );
+    assert.ok(actions?.some((a) => a.title === "Add 'no-tls-tickets'"), 'Quick fix not offered');
+  });
+});

@@ -124,3 +124,29 @@ describe('CodeActionsProvider', () => {
     }
   });
 });
+
+describe('CodeActionsProvider TLS fixes', () => {
+  it('turns a diagnostic fix into a preferred quick fix replacing its range', () => {
+    const diag: Diagnostic = {
+      severity: DiagnosticSeverity.Warning,
+      range: { start: { line: 1, character: 41 }, end: { line: 1, character: 48 } },
+      message: 'TLSv1.0 is enabled.',
+      code: 'tls-weak-protocol',
+      data: { title: 'Use the Mozilla intermediate minimum (TLSv1.2)', newText: 'TLSv1.2' },
+    };
+    const actions = getActions('global\n    ssl-default-bind-options ssl-min-ver TLSv1.0\n', [diag]);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.title).toBe('Use the Mozilla intermediate minimum (TLSv1.2)');
+    expect(actions[0]?.isPreferred).toBe(true);
+    expect(actions[0]?.edit?.changes?.['test://actions']).toEqual([{ range: diag.range, newText: 'TLSv1.2' }]);
+  });
+
+  it('ignores malformed data from the client', () => {
+    const diag: Diagnostic = {
+      range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+      message: 'x',
+      data: { title: 1, newText: 'y' },
+    };
+    expect(getActions('global\n', [diag])).toEqual([]);
+  });
+});

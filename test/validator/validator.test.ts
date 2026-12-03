@@ -798,7 +798,7 @@ describe('ValidationProvider', () => {
   });
 
   describe('fixtures', () => {
-    it('validates the TLS termination fixture without errors', () => {
+    it('validates the TLS termination fixture without errors, only TLS lint suggestions', () => {
       const text = fs.readFileSync(
         path.join(__dirname, '../fixtures/tls-termination.cfg'),
         'utf8',
@@ -809,7 +809,11 @@ describe('ValidationProvider', () => {
       const doc = parser.parse(text, 'test://fixture');
 
       expect(doc.sections.length).toBeGreaterThan(0);
-      expect(diags).toHaveLength(0);
+      expect(diags.map((d) => [d.severity, d.code])).toEqual([
+        [DiagnosticSeverity.Information, 'tls-hsts-missing'],
+        [DiagnosticSeverity.Information, 'tls-prefer-server-ciphers'],
+        [DiagnosticSeverity.Information, 'tls-session-tickets'],
+      ]);
     });
   });
 });

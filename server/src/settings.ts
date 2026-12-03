@@ -1,4 +1,6 @@
 import { DEFAULT_LINT_TOGGLES, LintToggles } from './validation/validator';
+import { DEFAULT_TLS_LINT, TlsLintSettings } from './validation/tls/tlsLint';
+import { isTlsProfileName } from './registry/tlsProfiles';
 
 /** Server-side settings mirroring the contributes.configuration entries. */
 export interface ServerSettings {
@@ -7,6 +9,8 @@ export interface ServerSettings {
   completionEnabled: boolean;
   /** Per-rule lint switches, read from `haproxy.validate.<rule>`. */
   lint: LintToggles;
+  /** TLS lint, read from `haproxy.tls.*`. */
+  tls: TlsLintSettings;
 }
 
 export const DEFAULT_SETTINGS: ServerSettings = {
@@ -14,6 +18,7 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   validationEnabled: true,
   completionEnabled: true,
   lint: DEFAULT_LINT_TOGGLES,
+  tls: DEFAULT_TLS_LINT,
 };
 
 /** Normalize raw LSP configuration into server settings. */
@@ -31,6 +36,21 @@ export function parseServerSettings(config: unknown): ServerSettings {
       readBoolean(config, 'completion.enable') ??
       DEFAULT_SETTINGS.completionEnabled,
     lint: parseLintToggles(config),
+    tls: parseTlsLint(config),
+  };
+}
+
+function parseTlsLint(config: Record<string, unknown>): TlsLintSettings {
+  const tls = isRecord(config.tls) ? config.tls : {};
+  const lint = isRecord(tls.lint) ? tls.lint : {};
+  const profile = tls.profile ?? config['tls.profile'];
+  const disabled = lint.disabledRules ?? config['tls.lint.disabledRules'];
+  return {
+    enabled: readBoolean(lint, 'enable') ?? readBoolean(config, 'tls.lint.enable') ?? DEFAULT_TLS_LINT.enabled,
+    profile: isTlsProfileName(profile) ? profile : DEFAULT_TLS_LINT.profile,
+    disabledRules: Array.isArray(disabled)
+      ? disabled.filter((id): id is string => typeof id === 'string')
+      : DEFAULT_TLS_LINT.disabledRules,
   };
 }
 

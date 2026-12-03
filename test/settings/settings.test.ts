@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, parseServerSettings } from '../../server/src/settings';
 import { DEFAULT_LINT_TOGGLES } from '../../server/src/validation/validator';
+import { DEFAULT_TLS_LINT } from '../../server/src/validation/tls/tlsLint';
 
 describe('parseServerSettings', () => {
   it('reads nested VS Code configuration values', () => {
@@ -14,6 +15,7 @@ describe('parseServerSettings', () => {
       validationEnabled: false,
       completionEnabled: false,
       lint: DEFAULT_LINT_TOGGLES,
+      tls: DEFAULT_TLS_LINT,
     });
   });
 
@@ -29,6 +31,7 @@ describe('parseServerSettings', () => {
       validationEnabled: false,
       completionEnabled: false,
       lint: DEFAULT_LINT_TOGGLES,
+      tls: DEFAULT_TLS_LINT,
     });
   });
 
@@ -40,6 +43,14 @@ describe('parseServerSettings', () => {
     });
 
     expect(settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('reads the TLS lint settings from nested and flat keys', () => {
+    expect(parseServerSettings({ tls: { profile: 'modern', lint: { enable: false, disabledRules: ['tls-hsts-missing', 3] } } }).tls)
+      .toEqual({ enabled: false, profile: 'modern', disabledRules: ['tls-hsts-missing'] });
+    expect(parseServerSettings({ 'tls.profile': 'modern', 'tls.lint.enable': false }).tls)
+      .toEqual({ enabled: false, profile: 'modern', disabledRules: [] });
+    expect(parseServerSettings({ tls: { profile: 'old' } }).tls).toEqual(DEFAULT_TLS_LINT);
   });
 
   it('reads per-rule lint toggles from nested and flat keys', () => {

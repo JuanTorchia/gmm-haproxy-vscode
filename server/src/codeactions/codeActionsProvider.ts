@@ -1,5 +1,6 @@
 import { CodeAction, CodeActionKind, Diagnostic, Range, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node';
 import { HaproxyDocument } from '../parser/ast';
+import { isTextFix } from '../validation/tls/tlsDiagnostics';
 
 /**
  * Directives where a direct text substitution is safe.
@@ -16,8 +17,19 @@ export const SAFE_REPLACEMENTS: Record<string, string> = {
  */
 const DEPRECATED_MARKER = 'is deprecated since HAProxy';
 
+function textFixAction(uri: string, diag: Diagnostic, title: string, newText: string): CodeAction {
+  return {
+    title,
+    kind: CodeActionKind.QuickFix,
+    diagnostics: [diag],
+    edit: { changes: { [uri]: [TextEdit.replace(diag.range, newText)] } },
+    isPreferred: true,
+  };
+}
+
 /**
- * Provides "Quick Fix" code actions for deprecated HAProxy directives.
+ * Provides "Quick Fix" code actions for deprecated HAProxy directives and for
+ * lint diagnostics that carry a safe replacement in `data` (TLS lint).
  *
  * Only offers fixes where the replacement is a safe 1:1 keyword substitution.
  * Complex migrations (reqrep → http-request replace-value) are intentionally
@@ -32,6 +44,10 @@ export class CodeActionsProvider {
     const actions: CodeAction[] = [];
 
     for (const diag of diagnostics) {
+      if (isTextFix(diag.data)) {
+        actions.push(textFixAction(doc.uri, diag, diag.data.title, diag.data.newText));
+        continue;
+      }
       if (typeof diag.message !== 'string') continue;
       if (!diag.message.includes(DEPRECATED_MARKER)) continue;
 

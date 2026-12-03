@@ -3,6 +3,7 @@ import path from 'path';
 import { HaproxyParser } from '../../server/src/parser/parser';
 import { VersionRegistry } from '../../server/src/registry/versionRegistry';
 import { DEFAULT_LINT_TOGGLES, LintToggles, ValidationProvider } from '../../server/src/validation/validator';
+import { DEFAULT_TLS_LINT } from '../../server/src/validation/tls/tlsLint';
 import { Diagnostic } from '../__mocks__/vscode-languageserver';
 
 const FIXTURE = path.resolve(__dirname, '../fixtures/routing-lint.cfg');
@@ -11,7 +12,9 @@ const registry = new VersionRegistry();
 function validate(lint: LintToggles = DEFAULT_LINT_TOGGLES): Diagnostic[] {
   const doc = new HaproxyParser().parse(fs.readFileSync(FIXTURE, 'utf8'), 'file://' + FIXTURE);
   const files = { searchRoots: [path.dirname(FIXTURE)], exists: (): boolean => false };
-  return new ValidationProvider(registry, '3.2', { lint, files }).validate(doc) as Diagnostic[];
+  // The TLS lint has its own tests; keep this fixture about routing.
+  const tls = { ...DEFAULT_TLS_LINT, enabled: false };
+  return new ValidationProvider(registry, '3.2', { lint, files, tls }).validate(doc) as Diagnostic[];
 }
 
 function summary(diags: Diagnostic[]): string[] {

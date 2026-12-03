@@ -1,7 +1,6 @@
-import * as path from 'path';
 import { Diagnostic } from 'vscode-languageserver/node';
 import { DirectiveArg, HaproxyDocument, SourceRange } from '../../parser/ast';
-import { DocumentRuleContext, FileLookup, ruleInfo } from './shared';
+import { DocumentRuleContext, FileLookup, referenceCandidates, ruleInfo } from './shared';
 
 const MAX_PATH_LENGTH = 1024;
 const MAX_REFERENCES = 50;
@@ -33,36 +32,8 @@ function referencesIn(args: readonly DirectiveArg[]): FileReference[] {
   return refs.filter((r) => isCheckablePath(r.path));
 }
 
-function isInside(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return !relative.startsWith('..') && !path.isAbsolute(relative);
-}
-
-/**
- * Candidate locations for a referenced file: every trailing part of it under each
- * search root. `/etc/haproxy/maps/hosts.map` is found as
- * `<root>/etc/haproxy/maps/hosts.map`, `<root>/maps/hosts.map`, … so a repository
- * that mirrors the production layout is recognised.
- *
- * The reference itself is never probed: it comes from untrusted config text, and
- * an absolute or UNC path (`\\host\share`) would reach outside the workspace.
- * Candidates that `..` would lead out of their root are dropped for the same reason.
- */
-function candidates(reference: string, roots: readonly string[]): string[] {
-  const parts = reference.split(/[\\/]+/).filter((p) => p.length > 0 && p !== '.');
-  const out: string[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const suffix = parts.slice(i);
-    for (const root of roots) {
-      const candidate = path.join(root, ...suffix);
-      if (isInside(root, candidate)) out.push(candidate);
-    }
-  }
-  return out;
-}
-
 function isFound(reference: string, files: FileLookup): boolean {
-  return candidates(reference, files.searchRoots).some((p) => files.exists(p));
+  return referenceCandidates(reference, files.searchRoots).some((p) => files.exists(p));
 }
 
 /**

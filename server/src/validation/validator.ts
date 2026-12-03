@@ -15,6 +15,7 @@ import { unreachableBackendRule } from './rules/unreachableBackendRule';
 import { unusedAclRule } from './rules/unusedAclRule';
 import { missingTimeoutRule } from './rules/missingTimeoutRule';
 import { missingFileRule } from './rules/missingFileRule';
+import { DEFAULT_TLS_LINT, TlsLintSettings, tlsLint } from './tls/tlsLint';
 
 const MAX_DIAGNOSTICS = 100;
 
@@ -65,8 +66,10 @@ const DOCUMENT_RULES: ReadonlyArray<readonly [keyof LintToggles, DocumentRule]> 
 export interface ValidationOptions {
   /** Which lint rules run. Defaults to all of them. */
   readonly lint?: LintToggles;
-  /** File lookup for the missing-file rule. Without it that rule reports nothing. */
+  /** File lookup for the missing-file and DH-parameter rules. Without it they report nothing. */
   readonly files?: FileLookup;
+  /** TLS lint profile and switches. Defaults to the intermediate profile, all rules on. */
+  readonly tls?: TlsLintSettings;
 }
 
 /**
@@ -127,6 +130,7 @@ export class ValidationProvider {
       if (out.length >= MAX_DIAGNOSTICS) return;
       if (lint[toggle]) out.push(...rule(doc, context));
     }
+    if (out.length < MAX_DIAGNOSTICS) out.push(...tlsLint(doc, this.options.tls ?? DEFAULT_TLS_LINT, this.options.files));
   }
 
   private validateSection(section: HaproxySection, out: Diagnostic[]): void {

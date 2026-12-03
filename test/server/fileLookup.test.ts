@@ -1,3 +1,5 @@
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { createFileLookup, uriToPath } from '../../server/src/fileLookup';
@@ -20,5 +22,53 @@ describe('fileLookup', () => {
 
   it('has no lookup for documents that are not on disk', () => {
     expect(createFileLookup('untitled:Untitled-1', [])).toBeUndefined();
+  });
+
+  describe('readInWorkspace', () => {
+    let tmp: string;
+    let workspace: string;
+    let outside: string;
+    let symlinks = true;
+
+    beforeAll(() => {
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'haproxy-lookup-'));
+      workspace = path.join(tmp, 'ws');
+      outside = path.join(tmp, 'outside');
+      fs.mkdirSync(path.join(workspace, 'haproxy', 'certs'), { recursive: true });
+      fs.mkdirSync(outside);
+      fs.writeFileSync(path.join(workspace, 'haproxy', 'haproxy.cfg'), 'global\n');
+      fs.writeFileSync(path.join(workspace, 'haproxy', 'certs', 'site.pem'), 'inside');
+      fs.writeFileSync(path.join(outside, 'secret.pem'), 'outside');
+      try {
+        fs.symlinkSync(path.join(outside, 'secret.pem'), path.join(workspace, 'haproxy', 'certs', 'link.pem'));
+      } catch {
+        symlinks = false; // Windows without developer mode
+      }
+    });
+
+    afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+    const lookupFor = (roots: string[]) =>
+      createFileLookup(pathToFileURL(path.join(workspace, 'haproxy', 'haproxy.cfg')).href, roots);
+
+    it('reads relative and production-style references inside the workspace', () => {
+      const lookup = lookupFor([workspace]);
+      expect(lookup?.readInWorkspace?.('certs/site.pem', 1024)?.toString()).toBe('inside');
+      expect(lookup?.readInWorkspace?.('/etc/haproxy/certs/site.pem', 1024)?.toString()).toBe('inside');
+    });
+
+    it('never follows a symlink out of the workspace or reads absolute paths as-is', () => {
+      const lookup = lookupFor([workspace]);
+      if (symlinks) expect(lookup?.readInWorkspace?.('certs/link.pem', 1024)).toBeUndefined();
+      expect(lookup?.readInWorkspace?.(path.join(outside, 'secret.pem'), 1024)).toBeUndefined();
+    });
+
+    it('skips files above the size limit', () => {
+      expect(lookupFor([workspace])?.readInWorkspace?.('certs/site.pem', 3)).toBeUndefined();
+    });
+
+    it('reads nothing when the config is outside every workspace folder', () => {
+      expect(lookupFor([outside])?.readInWorkspace?.('certs/site.pem', 1024)).toBeUndefined();
+    });
   });
 });
