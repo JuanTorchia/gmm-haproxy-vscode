@@ -13,7 +13,7 @@ import { SERVER_PARAMS } from '../data/server-params';
 import { parseLineContext } from './completionContext';
 import {
   buildDirectiveDoc, buildActionDoc, buildFetchMethodDoc, buildServerParamDoc,
-  allowedFetchLayers, tcpRequestKeywordCompletions, tcpResponseKeywordCompletions,
+  allowedFetchLayers, tcpRequestKeywordCompletions, tcpResponseKeywordCompletions, updateParamCompletions,
 } from './completionItems';
 
 const SECTION_KEYWORDS: SectionType[] = [
@@ -74,6 +74,8 @@ export class CompletionProvider {
       case 'server-name':          return section ? this.serverNameCompletions(section) : [];
       case 'cache-name':           return this.crossRefCompletions(doc, ['cache'], 'cache section');
       case 'resolvers-name':       return this.crossRefCompletions(doc, ['resolvers'], 'resolvers section');
+      case 'update-param':         return section.type === 'dynamic-update' ? updateParamCompletions() : this.directiveCompletions(section);
+      case 'update-value':         return [];
       case 'peers-name':           return this.crossRefCompletions(doc, ['peers'], 'peers section');
       default:                     return this.directiveCompletions(section);
     }

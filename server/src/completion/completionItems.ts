@@ -11,6 +11,7 @@ import { DirectiveDefinition } from '../registry/versionRegistry';
 import { ActionDef, ActionRulesets } from '../data/actions';
 import { FetchMethodDef, FetchLayer } from '../data/acl';
 import { ServerParamDef } from '../data/server-params';
+import { UPDATE_DOCS_URL, UPDATE_PARAMS } from '../data/update-params';
 
 // ── Doc builders ──────────────────────────────────────────────────────────────
 
@@ -57,6 +58,25 @@ export function buildServerParamDoc(param: ServerParamDef, isDeprecated: boolean
     lines.push(`**Removed in:** HAProxy ${param.removed}`);
   }
   return lines.join('\n');
+}
+
+/**
+ * Keyword completions for an HAProxy Enterprise `update` line; required ones sort first.
+ *
+ * @returns One property item per `update` keyword.
+ */
+export function updateParamCompletions(): CompletionItem[] {
+  return UPDATE_PARAMS.map((p) => ({
+    label: p.name,
+    kind: CompletionItemKind.Property,
+    detail: p.signature ? `${p.name} ${p.signature}` : p.name,
+    documentation: {
+      kind: MarkupKind.Markdown,
+      value: [p.description, '', ...(p.defaultValue ? [`**Default:** ${p.defaultValue}`] : []),
+        '**HAProxy Enterprise** (hapee-lb-update.so)', '', `[📖 HAProxy Docs](${UPDATE_DOCS_URL})`].join('\n'),
+    },
+    sortText: `${p.required ? 'a' : p.tls ? 'c' : 'b'}_${p.name}`,
+  }));
 }
 
 // ── Utility ───────────────────────────────────────────────────────────────────

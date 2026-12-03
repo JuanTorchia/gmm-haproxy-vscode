@@ -8,6 +8,14 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-03
+
+### Added
+- HAProxy Enterprise Update module (`hapee-lb-update.so`): every keyword of the `update` line in a `dynamic-update` section (`id`, `url`, `delay`, `xdelay`, `timeout`, `retries`, `modified`, `xmodified`, `checksum`, `source`, `log`, `dontlog-normal`, `map`, `purge`, `tls-ticket-keys` and the TLS parameters such as `ssl verify none`) now has completion and hover docs. Validation reports a missing `id` or `url` and a keyword without its value (error), and an undocumented keyword or conflicting keywords such as `delay` with `xdelay` (warning) (#159).
+
+### Changed
+- README links to GMM Hub carry campaign tags, and the README points to how to work with GMM (#158).
+
 ## [0.9.0] — 2026-12-03
 
 ### Added

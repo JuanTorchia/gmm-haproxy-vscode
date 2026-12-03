@@ -10,7 +10,7 @@
 
 > Full language support for HAProxy configuration files — recognized by name or by their section headers — with version-aware validation, intelligent autocompletion, and inline documentation right inside VS Code.
 
-Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part of [GMM Software Solutions](https://gmmhub.net/).
+Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part of [GMM Software Solutions](https://gmmhub.net/?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-product).
 
 ---
 
@@ -239,9 +239,11 @@ The extension recognizes `haproxy.cfg`, `haproxy.conf`, `haproxy*.cfg` and files
 "files.associations": { "**/lb/*.conf": "haproxy" }
 ```
 
-Product overview and support boundaries: [gmmhub.net/products/haproxy-config-vscode](https://gmmhub.net/products/haproxy-config-vscode)
+Product overview and support boundaries: [gmmhub.net/products/haproxy-config-vscode](https://gmmhub.net/products/haproxy-config-vscode?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-product)
 
-How to check an HAProxy config before reload, version by version: [gmmhub.net/haproxy-config-check](https://gmmhub.net/haproxy-config-check)
+How to check an HAProxy config before reload, version by version: [gmmhub.net/haproxy-config-check](https://gmmhub.net/haproxy-config-check?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-guide)
+
+Need help with this in your team's workflow? [See how to work with GMM](https://gmmhub.net/work-with-gmm?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-work).
 
 ---
 

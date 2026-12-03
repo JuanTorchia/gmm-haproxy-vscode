@@ -9,6 +9,7 @@
  * Source: https://docs.haproxy.org/3.1/configuration.html
  */
 import { SectionType } from '../parser/ast';
+import { UPDATE_DOCS_URL } from './update-params';
 
 const DOCS = 'https://docs.haproxy.org/3.1/configuration.html';
 
@@ -390,10 +391,10 @@ const DYNAMIC_UPDATE: SpecialSectionDef[] = [
   {
     name: 'update',
     sections: ['dynamic-update'],
-    signature: 'update id <id> url <url> [delay <delay> | xdelay <delay> <start> <next> <retry>] [timeout <timeout>] [retries <number>] [modified | xmodified] [source <addr>[:<port>]] [log] [dontlog-normal] [map] [purge <count> [<interval> [<id>]]] [tls-ticket-keys] [param*]',
-    description: 'Periodically download ACL, map, or TLS ticket key file updates without reloading HAProxy.',
+    signature: 'update id <path> url <url> [delay <delay> | xdelay <update> <start> <unused> <retry>] [timeout <timeout>] [retries <number>] [modified | xmodified] [source <addr>[:<port>]] [log] [dontlog-normal] [map] [purge <count> [<interval> [<id>]]] [tls-ticket-keys] [ssl verify none ...]',
+    description: 'HAProxy Enterprise (hapee-lb-update.so): periodically download ACL, map, or TLS ticket key file updates without reloading HAProxy.',
     since: '2.4',
-    docsUrl: 'https://www.haproxy.com/documentation/haproxy-enterprise/enterprise-modules/dynamic-updates/',
+    docsUrl: UPDATE_DOCS_URL,
   },
 ];
 

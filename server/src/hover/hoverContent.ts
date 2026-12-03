@@ -2,6 +2,7 @@ import { HaproxySection } from '../parser/ast';
 import { DirectiveDefinition } from '../registry/versionRegistry';
 import { ActionDef, ActionRulesets } from '../data/actions';
 import { FetchMethodDef, PredefinedAcl } from '../data/acl';
+import { UPDATE_DOCS_URL, UpdateParamDef } from '../data/update-params';
 
 /**
  * Render the hover Markdown for a directive keyword.
@@ -143,4 +144,17 @@ function describeRulesets(rs: ActionRulesets): string {
   if (rs.tcpRsCnt) parts.push('`tcp-response content`');
   if (rs.quicIni)  parts.push('`quic-initial`');
   return parts.join(', ');
+}
+
+/**
+ * Render the hover Markdown for a keyword of an HAProxy Enterprise `update` line.
+ * @param def - Keyword definition.
+ * @returns Markdown hover body.
+ */
+export function buildUpdateParamContent(def: UpdateParamDef): string {
+  const lines = [`**\`${def.name}\`**${def.signature ? ` \`${def.signature}\`` : ''}`, '---', def.description, ''];
+  lines.push(`**Valid in:** update (dynamic-update)${def.required ? '  |  **Required**' : ''}`);
+  if (def.defaultValue) lines.push(`**Default:** ${def.defaultValue}`);
+  lines.push('**HAProxy Enterprise** (hapee-lb-update.so)', '', `[📖 HAProxy Docs](${UPDATE_DOCS_URL})`);
+  return lines.join('\n');
 }
