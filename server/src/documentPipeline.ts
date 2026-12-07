@@ -9,6 +9,8 @@ import { DocumentState } from './documentState';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup } from './fileLookup';
 import { applySuppressions } from './validation/suppression';
+import { scanKubernetesIngressYaml } from './ingress/scanner';
+import { validateKubernetesIngressYaml } from './ingress/providers';
 
 const VALIDATION_DEBOUNCE_MS = 400;
 
@@ -64,9 +66,13 @@ export class DocumentPipeline {
       this.documentState.astCache.delete(doc.uri);
       return;
     }
-    const parser = new HaproxyParser();
-    const ast = parser.parse(doc.getText(), doc.uri);
-    this.documentState.astCache.set(doc.uri, ast);
+    if (isYamlLanguage(doc.languageId)) {
+      this.documentState.astCache.delete(doc.uri);
+      this.documentState.ingressCache.set(doc.uri, scanKubernetesIngressYaml(doc.getText(), doc.uri));
+      return;
+    }
+    this.documentState.ingressCache.delete(doc.uri);
+    this.documentState.astCache.set(doc.uri, new HaproxyParser().parse(doc.getText(), doc.uri));
   }
 
   private scheduleValidation(doc: TextDocument): void {
@@ -82,6 +88,14 @@ export class DocumentPipeline {
     const { settings, registry, workspaceRoots } = this.getContext();
     if (!settings.validationEnabled) {
       this.clearDiagnostics(doc.uri);
+      return;
+    }
+    const ingress = this.documentState.ingressCache.get(doc.uri);
+    if (ingress) {
+      void this.connection.sendDiagnostics({
+        uri: doc.uri,
+        diagnostics: validateKubernetesIngressYaml(ingress, registry, settings.version),
+      });
       return;
     }
     const ast = this.documentState.astCache.get(doc.uri);
@@ -108,6 +122,7 @@ export class DocumentPipeline {
     }
 
     this.documentState.astCache.delete(doc.uri);
+    this.documentState.ingressCache.delete(doc.uri);
     this.documentState.clearPendingValidation(doc.uri);
     this.clearDiagnostics(doc.uri);
 
@@ -127,4 +142,8 @@ export class DocumentPipeline {
 
 function isOversizedDocument(doc: TextDocument): boolean {
   return shouldSkipValidationForLineCount(doc.lineCount);
+}
+
+function isYamlLanguage(languageId: string): boolean {
+  return languageId === 'yaml' || languageId === 'helm';
 }

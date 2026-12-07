@@ -65,9 +65,13 @@ function createLanguageClient(context: ExtensionContext): LanguageClient {
   };
 
   const clientOptions: LanguageClientOptions = {
-    documentSelector: [{ scheme: 'file', language: 'haproxy' }],
+    documentSelector: [
+      { scheme: 'file', language: 'haproxy' },
+      { scheme: 'file', language: 'yaml' },
+      { scheme: 'file', language: 'helm' },
+    ],
     synchronize: {
-      fileEvents: workspace.createFileSystemWatcher('**/*.{cfg,conf}'),
+      fileEvents: workspace.createFileSystemWatcher('**/*.{cfg,conf,yaml,yml}'),
     },
     outputChannelName: 'HAProxy',
     traceOutputChannel: window.createOutputChannel('HAProxy (Trace)', { log: true }),

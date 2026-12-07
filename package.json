@@ -2,7 +2,7 @@
   "name": "gmm-haproxy-vscode",
   "displayName": "HAProxy Config",
   "description": "Version-aware HAProxy 2.4–3.4 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia",
@@ -58,7 +58,9 @@
   "main": "./client/out/extension.js",
   "activationEvents": [
     "onLanguage:properties",
-    "onLanguage:ini"
+    "onLanguage:ini",
+    "onLanguage:yaml",
+    "onLanguage:helm"
   ],
   "contributes": {
     "languages": [
@@ -285,13 +287,15 @@
     "lint": "eslint . && node scripts/check-vscode-types.cjs",
     "lint:fix": "eslint . --fix",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating test/certificates",
+    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating test/certificates test/ingress",
     "test:integration": "node ./test/integration/runTests.js",
     "package": "vsce package",
     "package:check": "node scripts/check-vsix-contents.cjs",
     "demo:gifs": "node scripts/generate-demo-gifs.cjs",
     "tls:generate": "node scripts/generate-tls-profiles.cjs",
     "tls:check": "node scripts/generate-tls-profiles.cjs --check",
+    "ingress:generate": "node scripts/generate-kubernetes-ingress-catalog.cjs",
+    "ingress:check": "node scripts/generate-kubernetes-ingress-catalog.cjs --check",
     "publish": "vsce publish"
   },
   "devDependencies": {
@@ -317,7 +321,8 @@
     "vscode-languageclient": "12.0.0",
     "vscode-languageserver": "11.0.0",
     "vscode-languageserver-textdocument": "1.0.16",
-    "vscode-languageserver-types": "3.18.6"
+    "vscode-languageserver-types": "3.18.6",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "serialize-javascript": "7.1.4",

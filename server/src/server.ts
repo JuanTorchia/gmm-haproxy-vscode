@@ -49,6 +49,7 @@ import { CertificateLoader } from './certificates/certificateLoader';
 import { provideCertificateHover } from './hover/certificateHover';
 import { provideCertificateLenses } from './codelens/certificateLens';
 import { provideCertificateDefinition } from './definition/certificateDefinition';
+import { provideKubernetesIngressCompletions, provideKubernetesIngressHover } from './ingress/providers';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
@@ -78,7 +79,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
       textDocumentSync: TextDocumentSyncKind.Incremental,
       completionProvider: {
         resolveProvider: false,
-        triggerCharacters: [' ', '\n'],
+        triggerCharacters: [' ', '\n', '/', '.'],
       },
       hoverProvider: true,
       documentFormattingProvider: true,
@@ -127,6 +128,15 @@ connection.onExit(() => {
 connection.onCompletion((params: TextDocumentPositionParams): CompletionItem[] => {
   if (!settings.completionEnabled) return [];
   const doc = documents.get(params.textDocument.uri);
+  const ingress = documentState.ingressCache.get(params.textDocument.uri);
+  if (doc && ingress) {
+    const lineStart = doc.offsetAt({ line: params.position.line, character: 0 });
+    return provideKubernetesIngressCompletions(
+      ingress,
+      params.position,
+      doc.getText().slice(lineStart, doc.offsetAt(params.position))
+    );
+  }
   const ast = astCache.get(params.textDocument.uri);
   if (!doc || !ast) return [];
 
@@ -141,6 +151,8 @@ connection.onCompletion((params: TextDocumentPositionParams): CompletionItem[] =
 
 connection.onHover((params: HoverParams): Hover | null => {
   const doc = documents.get(params.textDocument.uri);
+  const ingress = documentState.ingressCache.get(params.textDocument.uri);
+  if (ingress) return provideKubernetesIngressHover(ingress, params.position);
   const ast = astCache.get(params.textDocument.uri);
   if (!doc || !ast) return null;
   const certificate = provideCertificateHover(ast, params.position, certificateLoader(doc.uri));
@@ -206,7 +218,7 @@ connection.onDocumentSymbol((params: DocumentSymbolParams): DocumentSymbol[] => 
 
 connection.onDocumentFormatting((params: DocumentFormattingParams): TextEdit[] => {
   const doc = documents.get(params.textDocument.uri);
-  if (!doc) return [];
+  if (!doc || documentState.ingressCache.has(params.textDocument.uri)) return [];
   const provider = new FormattingProvider();
   return provider.format(doc, params.options);
 });

@@ -1,9 +1,11 @@
 import { HaproxyDocument } from './parser/ast';
 import { OversizedDocumentTracker } from './documentSizePolicy';
+import { KubernetesIngressDocument } from './ingress/scanner';
 
 /** Per-document server state: cached ASTs, pending validation timers and size tracking. */
 export class DocumentState {
   readonly astCache = new Map<string, HaproxyDocument>();
+  readonly ingressCache = new Map<string, KubernetesIngressDocument>();
   readonly oversizedDocuments = new OversizedDocumentTracker();
   private readonly validationTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -45,6 +47,7 @@ export class DocumentState {
   release(uri: string): void {
     this.clearPendingValidation(uri);
     this.astCache.delete(uri);
+    this.ingressCache.delete(uri);
     this.oversizedDocuments.delete(uri);
   }
 
@@ -57,6 +60,7 @@ export class DocumentState {
     for (const timer of this.validationTimers.values()) clearTimeout(timer);
     this.validationTimers.clear();
     this.astCache.clear();
+    this.ingressCache.clear();
     this.oversizedDocuments.clear();
   }
 

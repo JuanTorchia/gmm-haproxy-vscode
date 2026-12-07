@@ -8,6 +8,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-07
+
+### Added
+- Kubernetes YAML and Helm support for the official HAProxy Kubernetes Ingress Controller. Recognized `Ingress` resources with class `haproxy`, controller ConfigMaps and Helm ingress blocks now get completion, hover and diagnostics from a versioned controller 3.4 catalog generated reproducibly from the official `haproxytech/kubernetes-ingress` documentation. Unknown, misspelled, invalid, deprecated and removed keys are reported, while `backend-config-snippet` and `frontend-config-snippet` values are validated with the HAProxy parser. Unrelated YAML remains untouched.
+
 ## [0.10.0] — 2026-12-03
 
 ### Added

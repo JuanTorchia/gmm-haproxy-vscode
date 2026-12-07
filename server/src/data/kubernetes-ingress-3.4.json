@@ -1,0 +1,2486 @@
+{
+  "schemaVersion": 1,
+  "controllerVersion": "3.4",
+  "source": "https://raw.githubusercontent.com/haproxytech/kubernetes-ingress/ffb8ed67677d32a5467914ebf36772b8c8941e8c/documentation/doc.yaml",
+  "sourceCommit": "ffb8ed67677d32a5467914ebf36772b8c8941e8c",
+  "sourceSha256": "c543cfdd14ab9655683a6a218e63c826d065ba79030e0f18328cf9b3dc5d2cde",
+  "annotations": [
+    {
+      "key": "haproxy.org/abortonclose",
+      "type": "bool",
+      "description": "Enables the HAProxy `abortonclose` option on the corresponding backend. When a client closes its connection, HAProxy aborts the pending connection to the backend server instead of waiting for the server response. This frees backend capacity as soon as clients disconnect, at the cost of discarding responses that the server may still be sending.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#abortonclose"
+    },
+    {
+      "key": "haproxy.org/allow-list",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Blocks all IP addresses except the whitelisted ones (annotation value).",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#allow-list"
+    },
+    {
+      "key": "haproxy.org/auth-realm",
+      "type": "string",
+      "description": "Provides the HTTP Authentication Realm",
+      "default": "Protected Content",
+      "values": [
+        "Realm name"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-realm"
+    },
+    {
+      "key": "haproxy.org/auth-secret",
+      "type": "string",
+      "description": "Selects the Kubernetes Secret where authentication data can be found.",
+      "default": null,
+      "values": [
+        "The annotation format is a secret path *namespace/secretName*. If the namespace is omitted (path is only *secretName*) then the ingress namespace will be used.\nFor Basic Authentication, the Secret data should contain user credentials in the form of `username: encrypted and base-64 encoded password`. For example:\n\n```\nbob: JDEkYWJjJEJYQnFwYjlCWmNaaFhMZ2JlZS4wcy8=\n```\n\nCreate the Kubernetes Secret resource in the following way:\n\n```bash\nkubectl create secret generic haproxy-credentials \\\n  --from-literal=bob=$(openssl passwd -1 bobPassword) \\\n  --from-literal=alice=$(openssl passwd -1 alicePassword)\n\n  # secret/haproxy-credentials created\n```"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-secret"
+    },
+    {
+      "key": "haproxy.org/auth-type",
+      "type": "string",
+      "description": "Enables the selected HTTP authentication strategy.",
+      "default": null,
+      "values": [
+        "basic-auth"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-type"
+    },
+    {
+      "key": "haproxy.org/backend-config-snippet",
+      "type": "string",
+      "description": "Defines a group of configuration directives to add directly to a HAProxy backend section.",
+      "default": null,
+      "values": [
+        "One or more valid HAProxy directives"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.5",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#backend-config-snippet"
+    },
+    {
+      "key": "haproxy.org/blacklist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "**Deprecated**, use `deny-list` instead. Blocks given IP addresses and/or IP address ranges.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": "Use deny-list instead.",
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#blacklist"
+    },
+    {
+      "key": "haproxy.org/check",
+      "type": "bool",
+      "description": "Enables TCP level health checks on pods and attempts a TCP connection periodically.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check"
+    },
+    {
+      "key": "haproxy.org/check-http",
+      "type": "string",
+      "description": "Enables HTTP level health checks on pods and sends an HTTP request periodically. The `check` setting must be true.",
+      "default": null,
+      "values": [
+        "URI to make HTTP requests to, e.g. `/health`",
+        "URI with method, e.g. `HEAD /health`",
+        "URI, method and HTTP version, e.g. `HEAD /health HTTP/1.1`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check-http"
+    },
+    {
+      "key": "haproxy.org/check-interval",
+      "type": "time",
+      "description": "Sets the interval between health checks when `check` is enabled.",
+      "default": null,
+      "values": [
+        "Integer with time unit suffix (1m = 1 minute, 10s = 10 seconds)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check-interval"
+    },
+    {
+      "key": "haproxy.org/cors-allow-credentials",
+      "type": "bool",
+      "description": "Sets the `Access-Control-Allow-Credentials` response header to tell browsers if credentials can be used to access the requested resource.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-credentials"
+    },
+    {
+      "key": "haproxy.org/cors-allow-headers",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Headers` response header to tell browsers which HTTP headers can be used when accessing the request resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access for all HTTP headers.",
+        "A comma-separated list of HTTP headers"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-headers"
+    },
+    {
+      "key": "haproxy.org/cors-allow-methods",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Methods` response header to tell browsers the HTTP methods allowed when accessing the request resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access for all HTTP methods.",
+        "A comma-separated list of HTTP methods"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-methods"
+    },
+    {
+      "key": "haproxy.org/cors-allow-origin",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Origin` response header to tell browsers which origin is allowed to access the requested resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access form any origin.",
+        "Regex, regex should match an origin (request Origin header) in the format `<scheme> \"://\" <hostname> [ \":\" <port> ]` if the origin is matched then it will be the value of `Access-Control-Allow-Origin`."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-origin"
+    },
+    {
+      "key": "haproxy.org/cors-enable",
+      "type": "bool",
+      "description": "Enables CORS rules for corresponding Ingress traffic.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-enable"
+    },
+    {
+      "key": "haproxy.org/cors-max-age",
+      "type": "time",
+      "description": "Sets the `Access-Control-Allow-Age` response header to tell browsers how long the result of a preflight request can be cached.",
+      "default": "5s",
+      "values": [
+        "A [time](#time) duration"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-max-age"
+    },
+    {
+      "key": "haproxy.org/cors-respond-to-options",
+      "type": "bool",
+      "description": "When enabled, answers CORS preflight requests (HTTP `OPTIONS` requests carrying an `Origin` header) directly with a `204 No Content` status, instead of forwarding them to the backend service.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-respond-to-options"
+    },
+    {
+      "key": "haproxy.org/cr-backend",
+      "type": "string",
+      "description": "References the Backend custom resource that configures the HAProxy backend section of the corresponding service.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cr-backend"
+    },
+    {
+      "key": "haproxy.org/deny-list",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Blocks given IP addresses and/or IP address ranges.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#deny-list"
+    },
+    {
+      "key": "haproxy.org/forwarded-for",
+      "type": "bool",
+      "description": "Adds the X-Forwarded-For HTTP header to requests to capture and relay the client's source IP address to backend pods.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#forwarded-for"
+    },
+    {
+      "key": "haproxy.org/ingress.class",
+      "type": "string",
+      "description": "Identifies the ingress controller to be used. If this value is the same as the [--ingress.class](./controller.md#--ingressclass) controller arg, the ingress resource will be processed.",
+      "default": null,
+      "values": [
+        "The ingress class name"
+      ],
+      "scopes": [
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": "3.2",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ingress.class"
+    },
+    {
+      "key": "haproxy.org/load-balance",
+      "type": "string",
+      "description": "Sets the load-balancing algorithm to use.",
+      "default": "roundrobin",
+      "values": [
+        "roundrobin",
+        "static-rr",
+        "leastconn",
+        "first",
+        "source",
+        "uri [path-only] [whole] [len num] [depth num]",
+        "url_param name [check_post num]",
+        "hdr[(name)] [use_domain_only]",
+        "random[(draws)]",
+        "rdp-cookie[(name)]"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#load-balance"
+    },
+    {
+      "key": "haproxy.org/path-rewrite",
+      "type": "string",
+      "description": "Replaces the entire URL path with the given value.",
+      "default": null,
+      "values": [
+        "A single path, such as \"/\", to turn any path into \"/\"",
+        "Two parameters. A regular expression to match and a path to replace it with.",
+        "Multiline annotation is split into more rewrite rules."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#path-rewrite"
+    },
+    {
+      "key": "haproxy.org/pod-maxconn",
+      "type": "number",
+      "description": "Sets the maximum number of concurrent connections (maxconn) on a backend server (application pod).",
+      "default": null,
+      "values": [
+        "An integer setting the maximum number of concurrent backend connections"
+      ],
+      "scopes": [
+        "service",
+        "ingress",
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#pod-maxconn"
+    },
+    {
+      "key": "haproxy.org/rate-limit-period",
+      "type": "time",
+      "description": "Sets the period of time over which requests are tracked for a given source IP address.",
+      "default": "1s",
+      "values": [
+        "Integer with unit of time (1s = 1 second, 1m = 1 minute); Defaults to 1 second"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-period"
+    },
+    {
+      "key": "haproxy.org/rate-limit-requests",
+      "type": "number",
+      "description": "Sets the maximum number of requests that will be accepted from a source IP address during the `rate-limit-period`.",
+      "default": null,
+      "values": [
+        "An integer representing the maximum number of requests to accept"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-requests"
+    },
+    {
+      "key": "haproxy.org/rate-limit-size",
+      "type": "string",
+      "description": "Sets how many source IP addresses to track, after which older entries are replaced by new entries.",
+      "default": "100k",
+      "values": [
+        "An integer defining how many IP addresses to track for rate limiting; Defaults to 100,000"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-size"
+    },
+    {
+      "key": "haproxy.org/rate-limit-status-code",
+      "type": "string",
+      "description": "Sets the status code to return when rate limiting has been triggered.",
+      "default": "403",
+      "values": [
+        "HTTP status codes; Defaults to 403."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-status-code"
+    },
+    {
+      "key": "haproxy.org/rate-limit-whitelist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Defines a list of IP addresses or CIDR ranges that should be excluded from rate limiting. IPs in the whitelist will never be rate limited.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges (e.g., `10.0.0.0/8, 192.168.1.100`)",
+        "Reference to a pattern file using `patterns/` prefix (e.g., `patterns/whitelist`)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-whitelist"
+    },
+    {
+      "key": "haproxy.org/request-capture",
+      "type": "sample expression",
+      "description": "When you include *%hr* in the `log-format` string, which is included in the default log format, it captures custom information in the logs, which you define with this field. For example, you can capture specific cookie values or HTTP header values.",
+      "default": null,
+      "values": [
+        "A header value, e.g. `hdr(header-name)` or `req.fhdr(header-name)` for headers with commas",
+        "A cookie value, e.g. `cookie(cookie-name)`",
+        "Multiple expressions by using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-capture"
+    },
+    {
+      "key": "haproxy.org/request-capture-len",
+      "type": "number",
+      "description": "Sets how many characters to allocate for fields captured by `request-capture`.",
+      "default": "128",
+      "values": [
+        "An integer representing the number of characters for captured fields; Defaults to 128"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-capture-len"
+    },
+    {
+      "key": "haproxy.org/request-redirect",
+      "type": "string",
+      "description": "Enables HTTP request redirection based on host and port substitution in original request.",
+      "default": null,
+      "values": [
+        "host",
+        "host:port"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-redirect"
+    },
+    {
+      "key": "haproxy.org/request-redirect-code",
+      "type": "number",
+      "description": "Defines the HTTP redirection code used in redirection set with request-redirect.",
+      "default": "302",
+      "values": [
+        "Integer value."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-redirect-code"
+    },
+    {
+      "key": "haproxy.org/request-set-header",
+      "type": "string",
+      "description": "Sets an HTTP header in the request before it is passed to the backend service.",
+      "default": null,
+      "values": [
+        "The name of the field, following by its value, e.g. Ingress-ID abcd123",
+        "Multiple headers can be set using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-set-header"
+    },
+    {
+      "key": "haproxy.org/response-set-header",
+      "type": "string",
+      "description": "Sets an HTTP header in the response before it is passed to the client.",
+      "default": null,
+      "values": [
+        "The name of the field, following by its value, e.g. Cache-Control \"no-store,no-cache,private\"",
+        "Multiple headers can be set using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#response-set-header"
+    },
+    {
+      "key": "haproxy.org/scale-server-slots",
+      "type": "number",
+      "description": "Ignored since 3.4: servers are added and removed through the HAProxy runtime API, there are no server slots anymore. Sets the number of server slots to provision in order for HAProxy to scale dynamically with no reload. If this number is greater than the available endpoints/addresses, the remaining slots will be disabled (put on stand-by) and ready to be used. If this number is lower, the remaining endpoints/addresses will be added after scaling the HAProxy backend with a reload.",
+      "default": "42",
+      "values": [
+        "Integer value indicating the number of backend servers to provision. Defaults to 42."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#scale-server-slots"
+    },
+    {
+      "key": "haproxy.org/send-proxy-protocol",
+      "type": "[\"proxy\", \"proxy-v1\", \"proxy-v2\", \"proxy-v2-ssl\", \"proxy-v2-ssl-cn\"]",
+      "description": "Uses the PROXY Protocol when connecting to backend servers.",
+      "default": null,
+      "values": [
+        "proxy - Uses PROXY v1",
+        "proxy-v1 - Uses PROXY v1",
+        "proxy-v2 - Uses PROXY v2",
+        "proxy-v2-ssl Uses PROXY v2 with SSL information extension",
+        "proxy-v2-ssl-cn Uses PROXY v2 with SSL and Common Name information extension"
+      ],
+      "scopes": [
+        "service",
+        "ingress",
+        "configmap"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#send-proxy-protocol"
+    },
+    {
+      "key": "haproxy.org/server-ca",
+      "type": "string",
+      "description": "Sets the certificate authority for backend servers enabling HAProxy to check backend certificates (TLS authentication) when sending encrypted traffic to the kubernetes applications.",
+      "default": null,
+      "values": [
+        "Secret path following namespace/secretname format."
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-ca"
+    },
+    {
+      "key": "haproxy.org/server-crt",
+      "type": "string",
+      "description": "Specifies the path of a secret containing a certificate that HAProxy can provide during TLS communication with the backend servers.",
+      "default": null,
+      "values": [
+        "Secret path following namespace/secretname format."
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-crt"
+    },
+    {
+      "key": "haproxy.org/server-proto",
+      "type": "[\"h2\"]",
+      "description": "HTTP/1.1 is the default protocol for backend servers communication. Currently, the `server-proto` annotation supports only \"h2\" as a value (supporting fcgi is also planned) which transmits HTTP/2 messages in the clear to the backend servers. However, when SSL is enabled on the backend, `server-proto` is ignored and both HTTP/1.1 and HTTP/2 are advertised via ALPN and transmitted as encrypted messages.",
+      "default": null,
+      "values": [
+        "h2"
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-proto"
+    },
+    {
+      "key": "haproxy.org/server-ssl",
+      "type": "bool",
+      "description": "Enables SSL to pods.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-ssl"
+    },
+    {
+      "key": "haproxy.org/set-host",
+      "type": "string",
+      "description": "Sets the Host header to send to backend services.",
+      "default": null,
+      "values": [
+        "The value of the Host header"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#set-host"
+    },
+    {
+      "key": "haproxy.org/src-ip-header",
+      "type": "string",
+      "description": "Set the source IP from a header rather than the L3 connection.",
+      "default": "null",
+      "values": [
+        "HTTP header name"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#src-ip-header"
+    },
+    {
+      "key": "haproxy.org/ssl-passthrough",
+      "type": "bool",
+      "description": "Passes SSL/TLS traffic through at Layer 4 directly to the backend service without Layer 7 inspection.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-passthrough"
+    },
+    {
+      "key": "haproxy.org/ssl-redirect",
+      "type": "bool",
+      "description": "Sets whether to redirect traffic from HTTP to HTTPS.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect"
+    },
+    {
+      "key": "haproxy.org/ssl-redirect-code",
+      "type": "[301, 302, 303]",
+      "description": "Sets the HTTP status code to use when `ssl-redirect` is true.",
+      "default": "302",
+      "values": [
+        "301",
+        "302",
+        "303"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect-code"
+    },
+    {
+      "key": "haproxy.org/ssl-redirect-port",
+      "type": "number",
+      "description": "Sets the HTTPS port to redirect to when HTTP to HTTPS traffic redirection is enabled  when `ssl-redirect` is true.",
+      "default": "8443",
+      "values": [
+        "Integer HTTPS port number"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect-port"
+    },
+    {
+      "key": "haproxy.org/standalone-backend",
+      "type": "bool",
+      "description": "Creates a specific and separated backend for this ingress in case multiple ingresses refer to the same service.",
+      "default": "undefined",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "service",
+        "ingress"
+      ],
+      "since": "1.10",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#standalone-backend"
+    },
+    {
+      "key": "haproxy.org/timeout-check",
+      "type": "time",
+      "description": "Sets an additional check timeout, but only after a connection has been already established.",
+      "default": null,
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#timeout-check"
+    },
+    {
+      "key": "haproxy.org/timeout-server",
+      "type": "time",
+      "description": "Sets the maximum inactivity time on the server side. configmap available since version 1.4",
+      "default": "50s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 50s"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#timeout-server"
+    },
+    {
+      "key": "haproxy.org/whitelist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "**Deprecated**, use `allow-list` instead. Blocks all IP addresses except the whitelisted ones (annotation value).",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": "Use allow-list instead.",
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#whitelist"
+    }
+  ],
+  "configMapKeys": [
+    {
+      "key": "abortonclose",
+      "type": "bool",
+      "description": "Enables the HAProxy `abortonclose` option on the corresponding backend. When a client closes its connection, HAProxy aborts the pending connection to the backend server instead of waiting for the server response. This frees backend capacity as soon as clients disconnect, at the cost of discarding responses that the server may still be sending.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#abortonclose"
+    },
+    {
+      "key": "allow-list",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Blocks all IP addresses except the whitelisted ones (annotation value).",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#allow-list"
+    },
+    {
+      "key": "auth-realm",
+      "type": "string",
+      "description": "Provides the HTTP Authentication Realm",
+      "default": "Protected Content",
+      "values": [
+        "Realm name"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-realm"
+    },
+    {
+      "key": "auth-secret",
+      "type": "string",
+      "description": "Selects the Kubernetes Secret where authentication data can be found.",
+      "default": null,
+      "values": [
+        "The annotation format is a secret path *namespace/secretName*. If the namespace is omitted (path is only *secretName*) then the ingress namespace will be used.\nFor Basic Authentication, the Secret data should contain user credentials in the form of `username: encrypted and base-64 encoded password`. For example:\n\n```\nbob: JDEkYWJjJEJYQnFwYjlCWmNaaFhMZ2JlZS4wcy8=\n```\n\nCreate the Kubernetes Secret resource in the following way:\n\n```bash\nkubectl create secret generic haproxy-credentials \\\n  --from-literal=bob=$(openssl passwd -1 bobPassword) \\\n  --from-literal=alice=$(openssl passwd -1 alicePassword)\n\n  # secret/haproxy-credentials created\n```"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-secret"
+    },
+    {
+      "key": "auth-type",
+      "type": "string",
+      "description": "Enables the selected HTTP authentication strategy.",
+      "default": null,
+      "values": [
+        "basic-auth"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#auth-type"
+    },
+    {
+      "key": "backend-config-snippet",
+      "type": "string",
+      "description": "Defines a group of configuration directives to add directly to a HAProxy backend section.",
+      "default": null,
+      "values": [
+        "One or more valid HAProxy directives"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.5",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#backend-config-snippet"
+    },
+    {
+      "key": "blacklist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "**Deprecated**, use `deny-list` instead. Blocks given IP addresses and/or IP address ranges.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": "Use deny-list instead.",
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#blacklist"
+    },
+    {
+      "key": "check",
+      "type": "bool",
+      "description": "Enables TCP level health checks on pods and attempts a TCP connection periodically.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check"
+    },
+    {
+      "key": "check-http",
+      "type": "string",
+      "description": "Enables HTTP level health checks on pods and sends an HTTP request periodically. The `check` setting must be true.",
+      "default": null,
+      "values": [
+        "URI to make HTTP requests to, e.g. `/health`",
+        "URI with method, e.g. `HEAD /health`",
+        "URI, method and HTTP version, e.g. `HEAD /health HTTP/1.1`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check-http"
+    },
+    {
+      "key": "check-interval",
+      "type": "time",
+      "description": "Sets the interval between health checks when `check` is enabled.",
+      "default": null,
+      "values": [
+        "Integer with time unit suffix (1m = 1 minute, 10s = 10 seconds)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#check-interval"
+    },
+    {
+      "key": "clean-certs",
+      "type": "bool",
+      "description": "Switches certificates clean up. By default controller cleans up unused certificates in haproxy cert directory. In the case where certificates may be handled by a side-car container, it is useful not to remove certificates unkown to controller.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.6",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#clean-certs"
+    },
+    {
+      "key": "client-ca",
+      "type": "string",
+      "description": "Sets the client certificate authority enabling HAProxy to check clients certificate (TLS authentication), thus enabling client *mTLS*.",
+      "default": null,
+      "values": [
+        "secret path in \"namespace/name\" format. Secret should contain the CA certificate in `tls.crt` key. Multiple CAs can be provided by concatenating them in the same `tls.crt` key."
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.6",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#client-ca"
+    },
+    {
+      "key": "client-crt-optional",
+      "type": "bool",
+      "description": "If enabled, certificate verification will be optional which means haproxy will still accept the client connection even if the certificate verification fails. If disabled haproxy will enforce verification of client certificates and only accepts client with valid certificate.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.6",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#client-crt-optional"
+    },
+    {
+      "key": "client-strict-sni",
+      "type": "bool",
+      "description": "If enabled, HAProxy will only accept TLS client connections where the provided SNI matchs an existing certificate. If disabled HAProxy will service the default certificate when the provided SNI does not match.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#client-strict-sni"
+    },
+    {
+      "key": "cookie-persistence",
+      "type": "string",
+      "description": "Enables persistent connections (sticky sessions) between a client and a pod by inserting a cookie into the client's browser that is used to remember which backend pod they connected to before. Dynamic cookies are used by default via a [dynamic-cookie-key](https://cbonte.github.io/haproxy-dconv/2.4/configuration.html#4.2-dynamic-cookie-key) in order to support sticky sessions across multiple Ingress Controller instances/replicas.",
+      "default": "undefined",
+      "values": [
+        "A name for the cookie"
+      ],
+      "scopes": [
+        "configmap",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/service/#cookie-persistence"
+    },
+    {
+      "key": "cookie-persistence-no-dynamic",
+      "type": "string",
+      "description": "Enables persistent connections (sticky sessions) between a client and a pod by inserting a cookie into the client's browser that is used to remember which backend pod they connected to before. Dynamic cookies are not used contrary to cookie-persistence annotation. The cookie will have the server name.",
+      "default": "undefined",
+      "values": [
+        "A name for the cookie"
+      ],
+      "scopes": [
+        "configmap",
+        "service"
+      ],
+      "since": "3.1",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/service/#cookie-persistence-no-dynamic"
+    },
+    {
+      "key": "cors-allow-credentials",
+      "type": "bool",
+      "description": "Sets the `Access-Control-Allow-Credentials` response header to tell browsers if credentials can be used to access the requested resource.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-credentials"
+    },
+    {
+      "key": "cors-allow-headers",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Headers` response header to tell browsers which HTTP headers can be used when accessing the request resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access for all HTTP headers.",
+        "A comma-separated list of HTTP headers"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-headers"
+    },
+    {
+      "key": "cors-allow-methods",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Methods` response header to tell browsers the HTTP methods allowed when accessing the request resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access for all HTTP methods.",
+        "A comma-separated list of HTTP methods"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-methods"
+    },
+    {
+      "key": "cors-allow-origin",
+      "type": "string",
+      "description": "Sets the `Access-Control-Allow-Origin` response header to tell browsers which origin is allowed to access the requested resource.",
+      "default": "*",
+      "values": [
+        "Wildcard `*`, allow access form any origin.",
+        "Regex, regex should match an origin (request Origin header) in the format `<scheme> \"://\" <hostname> [ \":\" <port> ]` if the origin is matched then it will be the value of `Access-Control-Allow-Origin`."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-allow-origin"
+    },
+    {
+      "key": "cors-enable",
+      "type": "bool",
+      "description": "Enables CORS rules for corresponding Ingress traffic.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-enable"
+    },
+    {
+      "key": "cors-max-age",
+      "type": "time",
+      "description": "Sets the `Access-Control-Allow-Age` response header to tell browsers how long the result of a preflight request can be cached.",
+      "default": "5s",
+      "values": [
+        "A [time](#time) duration"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-max-age"
+    },
+    {
+      "key": "cors-respond-to-options",
+      "type": "bool",
+      "description": "When enabled, answers CORS preflight requests (HTTP `OPTIONS` requests carrying an `Origin` header) directly with a `204 No Content` status, instead of forwarding them to the backend service.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cors-respond-to-options"
+    },
+    {
+      "key": "cr-backend",
+      "type": "string",
+      "description": "References the Backend custom resource that configures the HAProxy backend section of the corresponding service.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#cr-backend"
+    },
+    {
+      "key": "cr-defaults",
+      "type": "string",
+      "description": "References the Defaults custom resource that configures the HAProxy defaults section.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-defaults"
+    },
+    {
+      "key": "cr-frontend-http",
+      "type": "string",
+      "description": "References the Frontend custom resource that amends the HTTP frontend of the HAProxy configuration.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-frontend-http"
+    },
+    {
+      "key": "cr-frontend-https",
+      "type": "string",
+      "description": "References the Frontend custom resource that amends the HTTPS frontend of the HAProxy configuration.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-frontend-https"
+    },
+    {
+      "key": "cr-frontend-ssl",
+      "type": "string",
+      "description": "References the Frontend custom resource that amends the ssl (SSL passthrough) frontend of the HAProxy configuration. The custom resource is merged over the controller-generated configuration, and lists are merged according to an optional lists merge mode suffix. The frontend name, the defaults inheritance, the mode, the default backend and the binds are owned by the controller and are never amended. The annotation has no effect when SSL passthrough is disabled.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource, with an optional lists merge mode suffix: append (default), prepend or override"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-frontend-ssl"
+    },
+    {
+      "key": "cr-frontend-stats",
+      "type": "string",
+      "description": "References the Frontend custom resource that amends the stats frontend of the HAProxy configuration.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-frontend-stats"
+    },
+    {
+      "key": "cr-global",
+      "type": "string",
+      "description": "References the Global custom resource that configures the HAProxy global section.",
+      "default": null,
+      "values": [
+        "The annotation format is a path namespace/name to the custom resource"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#cr-global"
+    },
+    {
+      "key": "deny-list",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Blocks given IP addresses and/or IP address ranges.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#deny-list"
+    },
+    {
+      "key": "dontlognull",
+      "type": "bool",
+      "description": "Do not log connections that sends no data, which can happen with monitoring systems.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#dontlognull"
+    },
+    {
+      "key": "forwarded-for",
+      "type": "bool",
+      "description": "Adds the X-Forwarded-For HTTP header to requests to capture and relay the client's source IP address to backend pods.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#forwarded-for"
+    },
+    {
+      "key": "frontend-config-snippet",
+      "type": "string",
+      "description": "Defines a group of configuration directives to insert in the main HTTP/HTTPS frontends.",
+      "default": null,
+      "values": [
+        "One or more valid HAProxy directives"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.6",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#frontend-config-snippet"
+    },
+    {
+      "key": "generate-certificates-signer",
+      "type": "string",
+      "description": "Specifies the Kubernetes kubernetes.io/tls type secret containing the CA certificate file used to sign automatically generated certificates. When this annotation is set, HAProxy's generate-certificates feature is automatically enabled on the HTTPS frontend bind line. This allows HAProxy to automatically generate certificates for incoming TLS connections using the provided CA for signing. The secret should contain the CA certificate and key in PEM format.",
+      "default": null,
+      "values": [
+        "Name of Kubernetes secret in format namespace/secret-name"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#generate-certificates-signer"
+    },
+    {
+      "key": "global-config-snippet",
+      "type": "string",
+      "description": "Defines a group of configuration directives to insert the HAProxy global section.",
+      "default": null,
+      "values": [
+        "One or more valid HAProxy directives"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.5",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#global-config-snippet"
+    },
+    {
+      "key": "hard-stop-after",
+      "type": "time",
+      "description": "Defines the maximum time allowed to perform a clean soft-stop.",
+      "default": "30m",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour)"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#hard-stop-after"
+    },
+    {
+      "key": "http-connection-mode",
+      "type": "string",
+      "description": "Sets HAProxy connection mode",
+      "default": "http-keep-alive",
+      "values": [
+        "http-keep-alive `default` - Enables HTTP Keep-Alive both from the client to HAProxy and from HAProxy to the backend.",
+        "http-server-close - Disables HTTP Keep-Alive between HAProxy and the backend, while allowing it to stay enabled from the client to HAProxy.",
+        "httpclose - HAProxy will close connections with the server and the client as soon as the request and the response are received"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.8",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#http-connection-mode"
+    },
+    {
+      "key": "http-keep-alive",
+      "type": "bool",
+      "description": "**Deprecated**, use `http-connection-mode` instead. Enables HTTP Keep-Alive both from the client to HAProxy and from HAProxy to the backend.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#http-keep-alive"
+    },
+    {
+      "key": "http-server-close",
+      "type": "bool",
+      "description": "**Deprecated**, use `http-connection-mode` instead. Disables HTTP Keep-Alive between HAProxy and the backend, while allowing it to stay enabled from the client to HAProxy.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#http-server-close"
+    },
+    {
+      "key": "load-balance",
+      "type": "string",
+      "description": "Sets the load-balancing algorithm to use.",
+      "default": "roundrobin",
+      "values": [
+        "roundrobin",
+        "static-rr",
+        "leastconn",
+        "first",
+        "source",
+        "uri [path-only] [whole] [len num] [depth num]",
+        "url_param name [check_post num]",
+        "hdr[(name)] [use_domain_only]",
+        "random[(draws)]",
+        "rdp-cookie[(name)]"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#load-balance"
+    },
+    {
+      "key": "log-format",
+      "type": "string",
+      "description": "Sets the log format string to use for HTTP traffic.",
+      "default": null,
+      "values": [
+        "Log format string. More information in [HAProxy documentation](https://docs.haproxy.org/2.8/configuration.html#8.2.3)"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#log-format"
+    },
+    {
+      "key": "log-format-tcp",
+      "type": "string",
+      "description": "Sets the log format string to use for TCP traffic.",
+      "default": null,
+      "values": [
+        "Log format string. More information in [HAProxy documentation](https://docs.haproxy.org/2.8/configuration.html#8.2.3)"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.7",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#log-format-tcp"
+    },
+    {
+      "key": "logasap",
+      "type": "bool",
+      "description": "Logs request and response data as soon as the server returns a complete set of HTTP response headers, instead of waiting for the response to finish sending all data.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#logasap"
+    },
+    {
+      "key": "maxconn",
+      "type": "number",
+      "description": "Sets the maximum number of concurrent connections that HAProxy will accept.",
+      "default": null,
+      "values": [
+        "An integer setting the allowed number of concurrent connections"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#maxconn"
+    },
+    {
+      "key": "nbthread",
+      "type": "number",
+      "description": "Sets the number of worker threads that the HAProxy process will start. If not set, HAProxy will create a thread for each available processor.",
+      "default": null,
+      "values": [
+        "An integer setting the number of worker threads"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#nbthread"
+    },
+    {
+      "key": "path-rewrite",
+      "type": "string",
+      "description": "Replaces the entire URL path with the given value.",
+      "default": null,
+      "values": [
+        "A single path, such as \"/\", to turn any path into \"/\"",
+        "Two parameters. A regular expression to match and a path to replace it with.",
+        "Multiline annotation is split into more rewrite rules."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#path-rewrite"
+    },
+    {
+      "key": "pod-maxconn",
+      "type": "number",
+      "description": "Sets the maximum number of concurrent connections (maxconn) on a backend server (application pod).",
+      "default": null,
+      "values": [
+        "An integer setting the maximum number of concurrent backend connections"
+      ],
+      "scopes": [
+        "service",
+        "ingress",
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#pod-maxconn"
+    },
+    {
+      "key": "prometheus-endpoint-auth-secret",
+      "type": "string",
+      "description": "Enables basic authentication for the prometheus endpoint and selects the Kubernetes Secret that contains the authorized users and their passwords. The Secret data should contain user credentials in the form of `username: encrypted password`, with passwords encrypted with a tool like `mkpasswd` (for example `mkpasswd -m SHA-256`), the same way as for the [auth-secret](#auth-secret) annotation.",
+      "default": null,
+      "values": [
+        "The annotation format is a secret path namespace/secretName"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#prometheus-endpoint-auth-secret"
+    },
+    {
+      "key": "proxy-protocol",
+      "type": "IPs or CIDRs",
+      "description": "Enables Proxy Protocol on client side for a comma-delimited list of IP addresses and/or CIDR ranges. The `0.0.0.0/0` CIDR will enable Proxy Protocol for all incoming traffic.",
+      "default": null,
+      "values": [
+        "A list of IP addresses and/or CIDR ranges"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#proxy-protocol"
+    },
+    {
+      "key": "quic-alt-svc-max-age",
+      "type": "number",
+      "description": "Sets the max age in seconds for the alt-svc header as defined by the standard.",
+      "default": null,
+      "values": [
+        "number of seconds for cache retention."
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#quic-alt-svc-max-age"
+    },
+    {
+      "key": "rate-limit-period",
+      "type": "time",
+      "description": "Sets the period of time over which requests are tracked for a given source IP address.",
+      "default": "1s",
+      "values": [
+        "Integer with unit of time (1s = 1 second, 1m = 1 minute); Defaults to 1 second"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-period"
+    },
+    {
+      "key": "rate-limit-requests",
+      "type": "number",
+      "description": "Sets the maximum number of requests that will be accepted from a source IP address during the `rate-limit-period`.",
+      "default": null,
+      "values": [
+        "An integer representing the maximum number of requests to accept"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-requests"
+    },
+    {
+      "key": "rate-limit-size",
+      "type": "string",
+      "description": "Sets how many source IP addresses to track, after which older entries are replaced by new entries.",
+      "default": "100k",
+      "values": [
+        "An integer defining how many IP addresses to track for rate limiting; Defaults to 100,000"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-size"
+    },
+    {
+      "key": "rate-limit-status-code",
+      "type": "string",
+      "description": "Sets the status code to return when rate limiting has been triggered.",
+      "default": "403",
+      "values": [
+        "HTTP status codes; Defaults to 403."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-status-code"
+    },
+    {
+      "key": "rate-limit-whitelist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "Defines a list of IP addresses or CIDR ranges that should be excluded from rate limiting. IPs in the whitelist will never be rate limited.",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges (e.g., `10.0.0.0/8, 192.168.1.100`)",
+        "Reference to a pattern file using `patterns/` prefix (e.g., `patterns/whitelist`)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "3.2",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#rate-limit-whitelist"
+    },
+    {
+      "key": "request-capture",
+      "type": "sample expression",
+      "description": "When you include *%hr* in the `log-format` string, which is included in the default log format, it captures custom information in the logs, which you define with this field. For example, you can capture specific cookie values or HTTP header values.",
+      "default": null,
+      "values": [
+        "A header value, e.g. `hdr(header-name)` or `req.fhdr(header-name)` for headers with commas",
+        "A cookie value, e.g. `cookie(cookie-name)`",
+        "Multiple expressions by using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-capture"
+    },
+    {
+      "key": "request-capture-len",
+      "type": "number",
+      "description": "Sets how many characters to allocate for fields captured by `request-capture`.",
+      "default": "128",
+      "values": [
+        "An integer representing the number of characters for captured fields; Defaults to 128"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-capture-len"
+    },
+    {
+      "key": "request-redirect",
+      "type": "string",
+      "description": "Enables HTTP request redirection based on host and port substitution in original request.",
+      "default": null,
+      "values": [
+        "host",
+        "host:port"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-redirect"
+    },
+    {
+      "key": "request-redirect-code",
+      "type": "number",
+      "description": "Defines the HTTP redirection code used in redirection set with request-redirect.",
+      "default": "302",
+      "values": [
+        "Integer value."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-redirect-code"
+    },
+    {
+      "key": "request-set-header",
+      "type": "string",
+      "description": "Sets an HTTP header in the request before it is passed to the backend service.",
+      "default": null,
+      "values": [
+        "The name of the field, following by its value, e.g. Ingress-ID abcd123",
+        "Multiple headers can be set using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#request-set-header"
+    },
+    {
+      "key": "response-set-header",
+      "type": "string",
+      "description": "Sets an HTTP header in the response before it is passed to the client.",
+      "default": null,
+      "values": [
+        "The name of the field, following by its value, e.g. Cache-Control \"no-store,no-cache,private\"",
+        "Multiple headers can be set using a multiline YAML string"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#response-set-header"
+    },
+    {
+      "key": "scale-server-slots",
+      "type": "number",
+      "description": "Ignored since 3.4: servers are added and removed through the HAProxy runtime API, there are no server slots anymore. Sets the number of server slots to provision in order for HAProxy to scale dynamically with no reload. If this number is greater than the available endpoints/addresses, the remaining slots will be disabled (put on stand-by) and ready to be used. If this number is lower, the remaining endpoints/addresses will be added after scaling the HAProxy backend with a reload.",
+      "default": "42",
+      "values": [
+        "Integer value indicating the number of backend servers to provision. Defaults to 42."
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#scale-server-slots"
+    },
+    {
+      "key": "send-proxy-protocol",
+      "type": "[\"proxy\", \"proxy-v1\", \"proxy-v2\", \"proxy-v2-ssl\", \"proxy-v2-ssl-cn\"]",
+      "description": "Uses the PROXY Protocol when connecting to backend servers.",
+      "default": null,
+      "values": [
+        "proxy - Uses PROXY v1",
+        "proxy-v1 - Uses PROXY v1",
+        "proxy-v2 - Uses PROXY v2",
+        "proxy-v2-ssl Uses PROXY v2 with SSL information extension",
+        "proxy-v2-ssl-cn Uses PROXY v2 with SSL and Common Name information extension"
+      ],
+      "scopes": [
+        "service",
+        "ingress",
+        "configmap"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#send-proxy-protocol"
+    },
+    {
+      "key": "server-ca",
+      "type": "string",
+      "description": "Sets the certificate authority for backend servers enabling HAProxy to check backend certificates (TLS authentication) when sending encrypted traffic to the kubernetes applications.",
+      "default": null,
+      "values": [
+        "Secret path following namespace/secretname format."
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-ca"
+    },
+    {
+      "key": "server-crt",
+      "type": "string",
+      "description": "Specifies the path of a secret containing a certificate that HAProxy can provide during TLS communication with the backend servers.",
+      "default": null,
+      "values": [
+        "Secret path following namespace/secretname format."
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-crt"
+    },
+    {
+      "key": "server-proto",
+      "type": "[\"h2\"]",
+      "description": "HTTP/1.1 is the default protocol for backend servers communication. Currently, the `server-proto` annotation supports only \"h2\" as a value (supporting fcgi is also planned) which transmits HTTP/2 messages in the clear to the backend servers. However, when SSL is enabled on the backend, `server-proto` is ignored and both HTTP/1.1 and HTTP/2 are advertised via ALPN and transmitted as encrypted messages.",
+      "default": null,
+      "values": [
+        "h2"
+      ],
+      "scopes": [
+        "service",
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-proto"
+    },
+    {
+      "key": "server-ssl",
+      "type": "bool",
+      "description": "Enables SSL to pods.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#server-ssl"
+    },
+    {
+      "key": "set-host",
+      "type": "string",
+      "description": "Sets the Host header to send to backend services.",
+      "default": null,
+      "values": [
+        "The value of the Host header"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#set-host"
+    },
+    {
+      "key": "src-ip-header",
+      "type": "string",
+      "description": "Set the source IP from a header rather than the L3 connection.",
+      "default": "null",
+      "values": [
+        "HTTP header name"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#src-ip-header"
+    },
+    {
+      "key": "ssl-certificate",
+      "type": "string",
+      "description": "Sets the name of the Kubernetes secret that contains both the TLS key and certificate.",
+      "default": null,
+      "values": [
+        "Name of Kubernetes secret"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#ssl-certificate"
+    },
+    {
+      "key": "ssl-passthrough",
+      "type": "bool",
+      "description": "Passes SSL/TLS traffic through at Layer 4 directly to the backend service without Layer 7 inspection.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-passthrough"
+    },
+    {
+      "key": "ssl-redirect",
+      "type": "bool",
+      "description": "Sets whether to redirect traffic from HTTP to HTTPS.",
+      "default": "false",
+      "values": [
+        "true",
+        "false"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect"
+    },
+    {
+      "key": "ssl-redirect-code",
+      "type": "[301, 302, 303]",
+      "description": "Sets the HTTP status code to use when `ssl-redirect` is true.",
+      "default": "302",
+      "values": [
+        "301",
+        "302",
+        "303"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect-code"
+    },
+    {
+      "key": "ssl-redirect-port",
+      "type": "number",
+      "description": "Sets the HTTPS port to redirect to when HTTP to HTTPS traffic redirection is enabled  when `ssl-redirect` is true.",
+      "default": "8443",
+      "values": [
+        "Integer HTTPS port number"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.5",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#ssl-redirect-port"
+    },
+    {
+      "key": "stats-config-snippet",
+      "type": "string",
+      "description": "Defines a group of configuration directives to insert in the stats frontend.",
+      "default": null,
+      "values": [
+        "One or more valid HAProxy directives"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.6",
+      "removedIn": "3.4",
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#stats-config-snippet"
+    },
+    {
+      "key": "syslog-server",
+      "type": "syslog",
+      "description": "Sets one or more Syslog servers where logs should be forwarded. Each server is placed onto its own line. A line supports the following arguments, which are separated by commas",
+      "default": "address:127.0.0.1, facility: local0, level: notice",
+      "values": [
+        "address - **Required** - IP address where the syslog server is listening.",
+        "facility - **Required** - One of the 24 syslog facilities (kern, user, mail, daemon, auth, syslog, lpr, news, uucp, cron, auth2, ftp, ntp, audit, alert, con2, local0, local1, local2, local3, local4, local5, local6, local7); In general, you will want to use one of the localX values, since the others are registered for specific types of applications.",
+        "format - Syslog format, one of the following - rfc3164, rfc5424, short, raw. to rfc3164. HAProxy **default** is rfc3164",
+        "length -  Maximum syslog line length. HAProxy **default** is 1024.",
+        "level - Maximum verbosity level to filter outgoing messages; Only messages with a severity at least as important as this level will be sent; Use one of the following (emerg, alert, crit, err, warning, notice, info, debug); Traffic logs are emitted at \"info\" or higher severity. Haproxy **default** is to send all messages.",
+        "minlevel - Minimum verbosity level. Logs emitted with a more severe level than this one will be capped to this level. HAProxy **default** does not set a minlevel.",
+        "port - Port number where the syslog server is listening. HAProxy **default** is 514."
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#syslog-server"
+    },
+    {
+      "key": "timeout-check",
+      "type": "time",
+      "description": "Sets an additional check timeout, but only after a connection has been already established.",
+      "default": null,
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour)"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#timeout-check"
+    },
+    {
+      "key": "timeout-client",
+      "type": "time",
+      "description": "Set the maximum inactivity time on the client side.",
+      "default": "50s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 50s"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-client"
+    },
+    {
+      "key": "timeout-client-fin",
+      "type": "time",
+      "description": "Sets the inactivity timeout on the client side for half-closed connections.",
+      "default": null,
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour)"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-client-fin"
+    },
+    {
+      "key": "timeout-connect",
+      "type": "time",
+      "description": "Sets the maximum time to wait for a connection attempt to a server to succeed.",
+      "default": "5s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 5s"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-connect"
+    },
+    {
+      "key": "timeout-http-keep-alive",
+      "type": "time",
+      "description": "Sets the maximum allowed time to wait for a new HTTP request to appear.",
+      "default": "1m",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 1m"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-http-keep-alive"
+    },
+    {
+      "key": "timeout-http-request",
+      "type": "time",
+      "description": "Sets the maximum allowed time to wait for a complete HTTP request.",
+      "default": "5s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 5s"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-http-request"
+    },
+    {
+      "key": "timeout-queue",
+      "type": "time",
+      "description": "Sets the maximum time to wait in the queue for a connection slot to be free.",
+      "default": "5s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 5s"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-queue"
+    },
+    {
+      "key": "timeout-server",
+      "type": "time",
+      "description": "Sets the maximum inactivity time on the server side. configmap available since version 1.4",
+      "default": "50s",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 50s"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress",
+        "service"
+      ],
+      "since": "1.11",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#timeout-server"
+    },
+    {
+      "key": "timeout-server-fin",
+      "type": "time",
+      "description": "Sets the inactivity timeout on the server side for half-closed connections.",
+      "default": null,
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour)"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-server-fin"
+    },
+    {
+      "key": "timeout-tunnel",
+      "type": "time",
+      "description": "Set the maximum inactivity time on the client and server side for tunnels.",
+      "default": "1h",
+      "values": [
+        "An integer with a unit of time (1 second = 1s, 1 minute = 1m, 1h = 1 hour); Defaults to 1h"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#timeout-tunnel"
+    },
+    {
+      "key": "tls-alpn",
+      "type": "string",
+      "description": "Define the TLS ALPN extension advertisement. This will change the alpn advertisement for the https frontend when ssl is enabled.",
+      "default": "h2,http/1.1",
+      "values": [
+        "Comma-separated list of protocol names to advertise as supported on top of ALPN"
+      ],
+      "scopes": [
+        "configmap"
+      ],
+      "since": "1.7",
+      "removedIn": null,
+      "deprecated": null,
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/configmap/#tls-alpn"
+    },
+    {
+      "key": "whitelist",
+      "type": "IPs/CIDRs or pattern file",
+      "description": "**Deprecated**, use `allow-list` instead. Blocks all IP addresses except the whitelisted ones (annotation value).",
+      "default": null,
+      "values": [
+        "Comma-separated list of IP addresses and/or CIDR ranges",
+        "Path to a pattern file, e.g. `patterns/ips`"
+      ],
+      "scopes": [
+        "configmap",
+        "ingress"
+      ],
+      "since": "1.4",
+      "removedIn": null,
+      "deprecated": "Use allow-list instead.",
+      "docsUrl": "https://www.haproxy.com/documentation/kubernetes-ingress/community/configuration-reference/ingress/#whitelist"
+    }
+  ]
+}
