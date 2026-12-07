@@ -26,6 +26,20 @@ If this extension helps you avoid HAProxy config mistakes, consider starring the
 
 ## Features
 
+### HAProxy Kubernetes Ingress Controller
+
+YAML and Helm files get focused intelligence for the official
+[`haproxytech/kubernetes-ingress`](https://github.com/haproxytech/kubernetes-ingress) controller without replacing your YAML tooling. The language server activates only for an `Ingress` that selects the `haproxy` class or uses `haproxy.org/*`, a controller ConfigMap identified by name or known keys, or a matching Helm `ingress` block.
+
+- Completion and hover for the controller 3.4 `haproxy.org/*` annotations and ConfigMap keys.
+- Diagnostics for unknown or misspelled keys, invalid values, deprecated aliases and removed options.
+- Embedded HAProxy validation for `backend-config-snippet` and `frontend-config-snippet`, including section and directive rules from the selected HAProxy version.
+- A reproducible catalog generated from a pinned official controller commit with `npm run ingress:generate`; CI can verify it with `npm run ingress:check`.
+
+The extension does not run `kubectl`, contact a cluster, format YAML, or claim unrelated Kubernetes resources.
+
+---
+
 ### Syntax Highlighting
 Every token in your HAProxy config gets meaningful color — section headers, directives, ACL names, backend references, IP addresses, ports, and timeouts.
 

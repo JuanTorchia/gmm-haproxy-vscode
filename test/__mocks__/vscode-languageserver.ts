@@ -30,6 +30,11 @@ export enum CompletionItemTag {
   Deprecated = 1,
 }
 
+export enum InsertTextFormat {
+  PlainText = 1,
+  Snippet = 2,
+}
+
 export enum MarkupKind {
   Markdown = 'markdown',
   PlainText = 'plaintext',
@@ -57,6 +62,8 @@ export interface CompletionItem {
   detail?: string;
   documentation?: unknown;
   tags?: CompletionItemTag[];
+  textEdit?: { range: Range; newText: string };
+  insertTextFormat?: InsertTextFormat;
 }
 
 export interface Hover {

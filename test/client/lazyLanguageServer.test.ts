@@ -3,10 +3,11 @@ jest.mock('vscode', () => ({ workspace: {} }), { virtual: true });
 
 import { createStartOnce, startWhenHaproxyAppears } from '../../client/src/lazyLanguageServer';
 
-type FakeDoc = { languageId: string };
+type FakeDoc = { languageId: string; getText?(): string };
 
 function setup(openDocs: FakeDoc[]) {
   let onOpen: ((d: FakeDoc) => void) | undefined;
+  let onChange: ((e: { document: FakeDoc }) => void) | undefined;
   const dispose = jest.fn();
   const start = jest.fn();
   const context = { subscriptions: [] as { dispose(): void }[] };
@@ -16,8 +17,18 @@ function setup(openDocs: FakeDoc[]) {
       onOpen = listener;
       return { dispose };
     },
+    onDidChangeTextDocument: (listener) => {
+      onChange = listener;
+      return { dispose };
+    },
   });
-  return { start, dispose, context, open: (d: FakeDoc) => onOpen?.(d) };
+  return {
+    start,
+    dispose,
+    context,
+    open: (d: FakeDoc) => onOpen?.(d),
+    change: (d: FakeDoc) => onChange?.({ document: d }),
+  };
 }
 
 describe('startWhenHaproxyAppears', () => {
@@ -35,10 +46,18 @@ describe('startWhenHaproxyAppears', () => {
 
   it('starts once when the first HAProxy document opens and stops listening', () => {
     const { start, dispose, open, context } = setup([]);
-    expect(context.subscriptions).toHaveLength(1);
+    expect(context.subscriptions).toHaveLength(2);
     open({ languageId: 'haproxy' });
     expect(start).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalled();
+  });
+
+  it('starts only for HAProxy-owned Kubernetes YAML', () => {
+    const { start, change } = setup([]);
+    change({ languageId: 'yaml', getText: () => 'kind: Service\nmetadata:\n  name: plain\n' });
+    expect(start).not.toHaveBeenCalled();
+    change({ languageId: 'yaml', getText: () => 'kind: Ingress\nspec:\n  ingressClassName: haproxy\n' });
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });
 
