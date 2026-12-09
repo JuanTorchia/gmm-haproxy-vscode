@@ -37,6 +37,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Check generated documentation
+        run: npm run docs:check
+
       - name: Type-check
         run: npm run compile
 

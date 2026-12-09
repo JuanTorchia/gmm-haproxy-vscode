@@ -8,6 +8,15 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.11.2] — 2026-12-09
+
+### Added
+- Added four realistic, commented examples for production editing, actionable diagnostics, TLS lint, and certificate checks. VS Code integration tests open every example and assert the documented findings.
+- Added a Code of Conduct and a direct GitHub Discussions route for support questions.
+
+### Changed
+- Installation documentation now links every distribution channel and the settings reference is generated from `package.json`, with a CI freshness check.
+
 ## [0.11.1] — 2026-12-09
 
 ### Changed

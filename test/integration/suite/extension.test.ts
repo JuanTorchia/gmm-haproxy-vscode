@@ -3,6 +3,27 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 
 const FIXTURE_PATH = path.resolve(__dirname, '../../../test/fixtures/basic.cfg');
+const EXAMPLES_PATH = path.resolve(__dirname, '../../../examples');
+
+async function openHaproxyDocument(file: string): Promise<vscode.TextDocument> {
+  const uri = vscode.Uri.file(file);
+  let doc = await vscode.workspace.openTextDocument(uri);
+  await vscode.window.showTextDocument(doc);
+  for (let i = 0; i < 20 && doc.languageId !== 'haproxy'; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    doc = vscode.workspace.textDocuments.find((candidate) => candidate.uri.toString() === uri.toString()) ?? doc;
+  }
+  return doc;
+}
+
+async function waitForDiagnostics(doc: vscode.TextDocument): Promise<vscode.Diagnostic[]> {
+  let diagnostics: vscode.Diagnostic[] = [];
+  for (let i = 0; i < 40 && diagnostics.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    diagnostics = vscode.languages.getDiagnostics(doc.uri);
+  }
+  return diagnostics;
+}
 
 suite('Extension activation', () => {
   test('extension is present', () => {
@@ -83,6 +104,37 @@ suite('Content detection', () => {
     await new Promise((r) => setTimeout(r, 2000));
     assert.notStrictEqual(nginx.languageId, 'haproxy');
     assert.strictEqual(vscode.languages.getDiagnostics(nginx.uri).length, 0);
+  });
+});
+
+suite('Documented examples', () => {
+  test('opens the production example without errors', async () => {
+    const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'production-ready.cfg'));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    assert.strictEqual(doc.languageId, 'haproxy');
+    const errors = vscode.languages.getDiagnostics(doc.uri)
+      .filter((diagnostic) => diagnostic.severity === vscode.DiagnosticSeverity.Error);
+    assert.strictEqual(errors.length, 0, errors.map((diagnostic) => diagnostic.message).join(', '));
+  });
+
+  test('keeps the diagnostics example aligned with its claims', async () => {
+    const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'diagnostics.cfg'));
+    const diagnostics = await waitForDiagnostics(doc);
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.message.includes("'reqrep' was removed")));
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.message.includes("'missing_backend' is referenced")));
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.message.includes('milliseconds')));
+  });
+
+  test('reports the documented TLS finding', async () => {
+    const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'tls-security.cfg'));
+    const diagnostics = await waitForDiagnostics(doc);
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.code === 'tls-weak-protocol'));
+  });
+
+  test('reports the documented certificate key mismatch', async () => {
+    const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'certificate-checks.cfg'));
+    const diagnostics = await waitForDiagnostics(doc);
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.code === 'cert-key-mismatch'));
   });
 });
 

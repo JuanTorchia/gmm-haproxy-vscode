@@ -2,6 +2,7 @@
 
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/gmm.gmm-haproxy-vscode?label=VS%20Code%20Marketplace&logo=visualstudiocode&logoColor=white&color=0078d4)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-haproxy-vscode?label=Installs&color=0078d4)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)
+[![Open VSX downloads](https://img.shields.io/open-vsx/dt/gmm/gmm-haproxy-vscode?label=Open%20VSX%20downloads&color=c160ef)](https://open-vsx.org/extension/gmm/gmm-haproxy-vscode)
 [![Rating](https://img.shields.io/visual-studio-marketplace/stars/gmm.gmm-haproxy-vscode?label=Rating&color=0078d4)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)
 [![CI](https://github.com/JuanTorchia/gmm-haproxy-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanTorchia/gmm-haproxy-vscode/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -212,6 +213,23 @@ One keypress (`Shift+Alt+F`) normalizes your entire config: section headers at c
 
 ---
 
+## Try the examples
+
+The [`examples/`](examples/) workspace maps the main features to commented,
+realistic configs that CI opens in VS Code on every pull request.
+
+| Feature | Example |
+| --- | --- |
+| Completion, hover, formatting, Outline, references, and rename | [`production-ready.cfg`](examples/production-ready.cfg) |
+| Removed directives, version validation, routing, timeout, and ACL diagnostics | [`diagnostics.cfg`](examples/diagnostics.cfg) |
+| Mozilla TLS profile lint and quick fixes | [`tls-security.cfg`](examples/tls-security.cfg) |
+| Certificate hover, navigation, expiry, and key matching | [`certificate-checks.cfg`](examples/certificate-checks.cfg) |
+
+See the [examples guide](examples/README.md) for what to try and what each
+file is expected to report.
+
+---
+
 ## Multi-Version HAProxy Support
 
 Validate your config against the exact HAProxy version running in production. Switch versions per workspace — no global settings that affect other projects.
@@ -235,25 +253,27 @@ Selecting a version that has reached end of life adds a warning diagnostic to th
 
 ## Installation
 
-**From VS Code:**
-1. Open the Extensions panel (`Ctrl+Shift+X`)
-2. Search for `HAProxy Config`
-3. Click **Install**
+| Channel | Install |
+| --- | --- |
+| VS Code Marketplace | [Install HAProxy Config](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode) or search for `HAProxy Config` in Extensions |
+| Open VSX (VSCodium, Gitpod, Eclipse Theia) | [Install from Open VSX](https://open-vsx.org/extension/gmm/gmm-haproxy-vscode) |
+| JetBrains Marketplace | [Install the sibling HAProxy Language Support plugin](https://plugins.jetbrains.com/plugin/35273-haproxy-language-support) for IntelliJ IDEA, PyCharm, and compatible IDEs |
+| GMM Hub | [Product page, support boundaries, and editor links](https://gmmhub.net/products/haproxy-config-vscode?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-product) |
 
 **From the command line:**
 ```bash
 code --install-extension gmm.gmm-haproxy-vscode
 ```
 
-**In JetBrains IDEs** (IntelliJ IDEA, PyCharm and other IDEs based on 2026.1 or later): install [HAProxy Language Support](https://plugins.jetbrains.com/plugin/35273-haproxy-language-support) from the JetBrains Marketplace. It runs this extension's language server, so validation and documentation are the same in both editors. It needs Node.js. Source: [gmm-haproxy-jetbrains](https://github.com/JuanTorchia/gmm-haproxy-jetbrains).
+The JetBrains plugin runs this extension's language server, so validation and
+documentation stay aligned across both editors. It requires a compatible
+Node.js installation. Source: [gmm-haproxy-jetbrains](https://github.com/JuanTorchia/gmm-haproxy-jetbrains).
 
 The extension recognizes `haproxy.cfg`, `haproxy.conf`, `haproxy*.cfg` and files under a `haproxy/` directory automatically. Other `.cfg` and `.conf` files switch to HAProxy only when they contain an HAProxy section header (`global`, `defaults`, `frontend`, `backend`, `listen`, …) at the start of a line; nginx, Samba, `setup.cfg` and other formats keep their own language. If another extension (nginx, Apache) already claims `.conf` files, that language takes priority. A language you pick manually is kept for the session. To force HAProxy for a file, add it to `files.associations`:
 
 ```json
 "files.associations": { "**/lb/*.conf": "haproxy" }
 ```
-
-Product overview and support boundaries: [gmmhub.net/products/haproxy-config-vscode](https://gmmhub.net/products/haproxy-config-vscode?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-product)
 
 How to check an HAProxy config before reload, version by version: [gmmhub.net/haproxy-config-check](https://gmmhub.net/haproxy-config-check?utm_source=extension-readme&utm_medium=listing&utm_campaign=listing-links-202611&utm_content=haproxy-vscode-guide)
 
@@ -267,25 +287,27 @@ All settings are available under `File → Preferences → Settings → HAProxy`
 
 ![Settings panel](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/settings.png)
 
+<!-- settings-table:start -->
 | Setting | Default | Description |
-|---|---|---|
-| `haproxy.version` | `3.2` | HAProxy version to validate against |
-| `haproxy.validate.enable` | `true` | Enable/disable live validation |
+| --- | --- | --- |
+| `haproxy.version` | `3.2` | HAProxy version to validate configuration against. Allowed: `2.4`, `2.6`, `2.8`, `3.0`, `3.1`, `3.2`, `3.3`, `3.4`. |
+| `haproxy.validate.enable` | `true` | Enable or disable live configuration validation. |
 | `haproxy.validate.ruleOrder` | `true` | Warn when a rule is written after a rule HAProxy evaluates later. |
 | `haproxy.validate.unreachableBackends` | `true` | Warn about use_backend/default_backend rules shadowed by an unconditional use_backend. |
 | `haproxy.validate.unusedAcls` | `true` | Report ACLs that are defined but never used in their section. |
 | `haproxy.validate.missingTimeouts` | `true` | Warn about frontends, backends and listen sections without client/connect/server timeouts. |
 | `haproxy.validate.missingFiles` | `true` | Report acl -f and map() files that cannot be found next to the config or in the workspace. |
 | `haproxy.tls.lint.enable` | `true` | Check TLS settings against the Mozilla Server Side TLS guidelines. |
-| `haproxy.tls.profile` | `intermediate` | Mozilla profile to check against: `intermediate` or `modern`. |
+| `haproxy.tls.profile` | `intermediate` | Mozilla TLS profile the TLS lint checks against. Allowed: `intermediate`, `modern`. |
 | `haproxy.tls.lint.disabledRules` | `[]` | TLS lint rule IDs that are never reported. |
-| `haproxy.certificates.diagnostics` | `true` | Report expiry, key, name and chain problems of `crt` / `crt-list` certificates. |
+| `haproxy.certificates.diagnostics` | `true` | Inspect the certificates and keys that crt and crt-list point to. |
 | `haproxy.certificates.expiryWarningDays` | `30` | Warn when a certificate expires within this many days. |
 | `haproxy.certificates.allowOutsideWorkspace` | `false` | Also read certificate and key files outside the workspace folders. |
-| `haproxy.certView.codeLens` | `true` | Show an **Open in CertView** CodeLens above `crt` and `ca-file` paths (needs CertView). |
-| `haproxy.completion.enable` | `true` | Enable/disable autocompletion |
-| `haproxy.trace.server` | `off` | LSP trace level (`off` / `messages` / `verbose`) |
-| `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a Marketplace rating after regular use (at most twice) |
+| `haproxy.certView.codeLens` | `true` | Show an Open in CertView CodeLens above crt and ca-file paths. |
+| `haproxy.completion.enable` | `true` | Enable or disable autocompletion. |
+| `haproxy.trace.server` | `off` | Language server trace level for debugging. Allowed: `off`, `messages`, `verbose`. |
+| `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a Marketplace rating after regular use. |
+<!-- settings-table:end -->
 
 **Per-workspace version** — open `.vscode/settings.json` and add:
 ```json
@@ -324,6 +346,35 @@ This extension brings the config editing experience up to the same level as edit
 
 - VS Code `1.110.0` or newer
 - Node.js is **not** required on the target machine — the language server is bundled
+
+The JetBrains sibling supports IDE builds declared in its Marketplace listing
+and requires Node.js because it launches this repository's language server.
+
+---
+
+## FAQ and troubleshooting
+
+**Why did my `.conf` file not switch to HAProxy?** The extension avoids taking
+over nginx, Samba, and other formats. Use the `files.associations` example in
+[Installation](#installation) when a file has a non-standard name and no
+recognizable HAProxy section header.
+
+**Why are there no diagnostics?** Check `haproxy.validate.enable`, confirm the
+status bar says `HAProxy: <version>`, and run **HAProxy: Restart Language
+Server**. Set `haproxy.trace.server` to `messages` only while collecting a
+sanitized bug report.
+
+**Why is a certificate or map file reported missing?** Paths are resolved next
+to the config and inside the workspace. Files that exist only on a load
+balancer are intentionally not read. Turn off the relevant diagnostic, or use
+`haproxy.certificates.allowOutsideWorkspace` only when you trust the local path.
+
+**Which HAProxy version should I select?** Match the binary that loads the
+configuration. The default is HAProxy 3.2 LTS; the support table above explains
+older and newer choices.
+
+For anything else, read [Support](SUPPORT.md) or ask in [GitHub
+Discussions](https://github.com/JuanTorchia/gmm-haproxy-vscode/discussions/categories/q-a).
 
 ---
 

@@ -10,8 +10,9 @@ async function main() {
       extensionDevelopmentPath,
       extensionTestsPath,
       version: process.env.VSCODE_VERSION || undefined,
-      // test/fixtures is the workspace, so certificate files there may be read.
-      launchArgs: [path.resolve(__dirname, '../fixtures'), '--disable-extensions'],
+      // The repository is the workspace so both fixtures and documented
+      // examples can resolve their intentionally synthetic certificate files.
+      launchArgs: [extensionDevelopmentPath, '--disable-extensions'],
     });
   } catch (err) {
     console.error('Integration tests failed:', err);
