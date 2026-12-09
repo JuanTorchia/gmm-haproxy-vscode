@@ -1,7 +1,7 @@
 import { X509Certificate } from 'crypto';
 import { Diagnostic } from 'vscode-languageserver/node';
 import { HaproxyDocument, SourceRange } from '../../parser/ast';
-import { chainProblem, commonName, daysLeft, sanCoversName, subjectAltNames } from '../../certificates/analysis';
+import { chainProblem, commonName, daysLeft, sanCoversName, subjectAltNames, validToDate } from '../../certificates/analysis';
 import { CertificateLoader, LoadedCertificates } from '../../certificates/certificateLoader';
 import { CertificateConfig, CertificateReference, collectCertificateConfig, withBase } from '../../certificates/certificateReferences';
 import { parseCrtList, requiredNames } from '../../certificates/crtList';
@@ -23,9 +23,10 @@ interface CheckContext {
 
 function expiry(ctx: CheckContext, certificate: X509Certificate, label: string): Diagnostic[] {
   const days = daysLeft(certificate, ctx.now);
-  const date = certificate.validToDate.toISOString().slice(0, 10);
+  const expires = validToDate(certificate);
+  const date = expires.toISOString().slice(0, 10);
   const who = `(${commonName(certificate)})`;
-  if (certificate.validToDate.getTime() <= ctx.now.getTime()) {
+  if (expires.getTime() <= ctx.now.getTime()) {
     return [certDiagnostic(CERT_RULES.expired, ctx.range, `${ctx.prefix}${label} expired on ${date} ${who}.`)];
   }
   if (days > ctx.settings.expiryWarningDays) return [];

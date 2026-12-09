@@ -12,6 +12,88 @@ const DOCS = 'https://docs.haproxy.org/3.1/configuration.html';
 
 export const GLOBAL_DIRECTIVES: DirectiveDef[] = [
 
+  {
+    name: 'default-path',
+    signature: 'default-path { current | config | parent | origin <path> }',
+    description: 'Set the base directory used to resolve relative paths in the configuration.',
+    sections: GLOBAL,
+    since: '2.4',
+    category: 'misc',
+    docsUrl: `${DOCS}#default-path`,
+  },
+  {
+    name: 'external-check',
+    signature: 'external-check [preserve-env]',
+    description: 'Allow external health-check commands and optionally preserve the process environment.',
+    sections: GLOBAL,
+    since: '1.6',
+    category: 'health-check',
+    docsUrl: `${DOCS}#external-check`,
+  },
+  {
+    name: 'strict-limits',
+    signature: 'strict-limits',
+    description: 'Refuse to start when the configured resource limits cannot be applied.',
+    sections: GLOBAL,
+    since: '2.0',
+    category: 'misc',
+    docsUrl: `${DOCS}#strict-limits`,
+  },
+  {
+    name: 'zero-warning',
+    signature: 'zero-warning',
+    description: 'Refuse to start when configuration parsing emits any warning.',
+    sections: GLOBAL,
+    since: '2.1',
+    category: 'misc',
+    docsUrl: `${DOCS}#zero-warning`,
+  },
+  {
+    name: 'tune.lua.bool-sample-conversion',
+    signature: 'tune.lua.bool-sample-conversion { normal | pre-3.1-bug }',
+    description: 'Select how Lua boolean values are converted to HAProxy samples.',
+    sections: GLOBAL,
+    since: '3.1',
+    category: 'misc',
+    docsUrl: `${DOCS}#tune.lua.bool-sample-conversion`,
+  },
+  {
+    name: 'tune.ssl.keylog',
+    signature: 'tune.ssl.keylog { on | off }',
+    description: 'Enable TLS session key logging variables for diagnostic log profiles.',
+    sections: GLOBAL,
+    since: '3.0',
+    category: 'ssl',
+    docsUrl: `${DOCS}#tune.ssl.keylog`,
+  },
+  {
+    name: 'wurfl-data-file',
+    signature: 'wurfl-data-file <file path>',
+    description: 'Load the WURFL device data file when HAProxy is built with WURFL support.',
+    sections: GLOBAL,
+    since: '1.7',
+    category: 'misc',
+    docsUrl: `${DOCS}#wurfl-data-file`,
+  },
+  {
+    name: 'wurfl-information-list',
+    signature: 'wurfl-information-list [<capability>]...',
+    description: 'Select WURFL capabilities exposed by device detection sample fetches.',
+    sections: GLOBAL,
+    since: '1.7',
+    category: 'misc',
+    docsUrl: `${DOCS}#wurfl-information-list`,
+  },
+  {
+    name: 'wurfl-information-list-separator',
+    signature: 'wurfl-information-list-separator <character>',
+    description: 'Set the separator used when WURFL returns multiple capability values.',
+    sections: GLOBAL,
+    since: '1.7',
+    category: 'misc',
+    docsUrl: `${DOCS}#wurfl-information-list-separator`,
+  },
+
   // ─── PROCESS MANAGEMENT & SECURITY ───────────────────────────────────────
 
   {

@@ -1,0 +1,38 @@
+{
+  "sources": [
+    {
+      "repository": "haproxy/haproxy",
+      "revision": "64a335366dc1bb5431e28a75e3a22e4226ac9b8f",
+      "license": "NOASSERTION (fetched only, not redistributed)",
+      "include": "^(dev/sse-latency|examples|tests/conf)/.*\\.cfg$",
+      "exclude": ["examples/traces.cfg"],
+      "knownInvalid": ["tests/conf/ports.cfg", "tests/conf/test-fwlc.cfg"],
+      "limit": 60,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "haproxytech/haproxy-docker-alpine",
+      "revision": "9581b3aacf00f4b0abeaaf9b74a7abaf967ce22a",
+      "license": "NOASSERTION (fetched only, not redistributed)",
+      "include": "^[0-9.]+/haproxy\\.cfg$",
+      "limit": 20,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "haproxytech/haproxy-docker-debian",
+      "revision": "4bca6d3b6c23bb5cabc736e659f23ff0a79bf802",
+      "license": "NOASSERTION (fetched only, not redistributed)",
+      "include": "^[0-9.]+/haproxy\\.cfg$",
+      "limit": 20,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "haproxytech/kubernetes-ingress",
+      "revision": "e3c1ed0ba83c3996042355dab2202d169d7b1b18",
+      "license": "Apache-2.0",
+      "include": "^deploy/tests/e2e/.*/config/.*\\.ya?ml$",
+      "limit": 80,
+      "kind": "kubernetes"
+    }
+  ]
+}

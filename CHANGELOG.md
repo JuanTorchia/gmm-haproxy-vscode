@@ -8,6 +8,19 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-12-09
+
+### Changed
+- CI now runs a pinned 126-file real-world corpus from HAProxy 3.4, the official HAProxy container images and HAProxy Kubernetes Ingress manifests. It also exercises a derived configuration above 5,000 lines and tests the bundled language server in both the minimum supported VS Code 1.110.0 and the latest stable release.
+- Links to the retired Mozilla SSL Configuration Generator now point to the TLSRef Configurator; the pinned Mozilla guideline 6.0 JSON remains the lint data source.
+
+### Fixed
+- Removed false unknown-directive errors for common HAProxy configuration including `default-path`, `zero-warning`, `strict-limits`, `external-check`, `option socket-stats`, `stats show-modules`, `hash-preserve-affinity`, WURFL settings, TLS key logging, ring `size` and Lua boolean conversion. Configuration preprocessor statements, Lua actions and `log-profile` sections are now accepted, and a bare `balance` remains valid as HAProxy permits.
+- Certificate diagnostics and hovers no longer stop working on VS Code 1.110.0 when its Node 22 runtime returns invalid `X509Certificate` date objects. Extension integration tests now load Mocha correctly on both the minimum and latest VS Code runtimes.
+
+### Security
+- Updated the language-server stack and development tooling to the reviewed versions from Dependabot PRs #173 and #174. Root, client and server audits report no vulnerabilities.
+
 ## [0.11.0] — 2026-12-07
 
 ### Added

@@ -35,6 +35,7 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
   if (!actionArg) return []; // no action provided — incomplete line, nothing to check
 
   const actionName = stripParens(actionArg.value.toLowerCase());
+  if (actionName.startsWith('lua.')) return [];
   const action = ACTIONS.find((a) => a.name === actionName);
 
   if (!action) {

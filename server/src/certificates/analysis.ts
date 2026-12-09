@@ -4,12 +4,30 @@ import { X509Certificate } from 'crypto';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * @param certificate - Certificate whose start date is needed.
+ * @returns The validity start date on both old and new Node runtimes.
+ */
+export function validFromDate(certificate: X509Certificate): Date {
+  const date = certificate.validFromDate;
+  return date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date(certificate.validFrom);
+}
+
+/**
+ * @param certificate - Certificate whose expiry date is needed.
+ * @returns The validity end date on both old and new Node runtimes.
+ */
+export function validToDate(certificate: X509Certificate): Date {
+  const date = certificate.validToDate;
+  return date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date(certificate.validTo);
+}
+
+/**
  * @param certificate - Certificate to check.
  * @param now - Reference time.
  * @returns Whole days until it expires; negative once it has.
  */
 export function daysLeft(certificate: X509Certificate, now: Date): number {
-  return Math.floor((certificate.validToDate.getTime() - now.getTime()) / DAY_MS);
+  return Math.floor((validToDate(certificate).getTime() - now.getTime()) / DAY_MS);
 }
 
 /**

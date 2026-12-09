@@ -21,6 +21,7 @@ const SECTION_KEYWORDS: SectionType[] = [
   'userlist', 'peers', 'resolvers', 'mailers', 'ring',
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
+  'log-profile',
 ];
 
 /**

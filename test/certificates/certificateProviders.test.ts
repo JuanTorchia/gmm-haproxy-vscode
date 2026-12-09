@@ -2,6 +2,8 @@ import { provideCertificateHover } from '../../server/src/hover/certificateHover
 import { provideCertificateLenses } from '../../server/src/codelens/certificateLens';
 import { provideCertificateDefinition } from '../../server/src/definition/certificateDefinition';
 import { parseCrtList, requiredNames } from '../../server/src/certificates/crtList';
+import { validFromDate, validToDate } from '../../server/src/certificates/analysis';
+import { X509Certificate } from 'node:crypto';
 import { loader, NOW, parse } from './certificateHelpers';
 
 const doc = parse(
@@ -11,6 +13,19 @@ const doc = parse(
   '    bind :9443 ssl crt encrypted-combined.pem',
   '    bind :10443 ssl crt missing.pem',
 );
+
+describe('certificate date compatibility', () => {
+  it('falls back to string dates when the Node runtime has no Date accessors', () => {
+    const certificate = {
+      validFromDate: new Date(Number.NaN),
+      validToDate: new Date(Number.NaN),
+      validFrom: 'Jan  1 00:00:00 2026 GMT',
+      validTo: 'Jan  1 00:00:00 2027 GMT',
+    } as unknown as X509Certificate;
+    expect(validFromDate(certificate).toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(validToDate(certificate).toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+});
 
 function hoverText(line: number, character: number): string | undefined {
   const hover = provideCertificateHover(doc, { line, character }, loader(), NOW);

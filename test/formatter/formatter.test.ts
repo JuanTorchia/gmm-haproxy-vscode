@@ -68,7 +68,7 @@ describe('FormattingProvider', () => {
     it('handles all section types at column 0', () => {
       const sections = ['global', 'defaults', 'frontend', 'backend', 'listen',
         'userlist', 'peers', 'resolvers', 'mailers', 'ring',
-        'log-forward', 'program', 'http-errors', 'cache', 'dynamic-update'];
+        'log-forward', 'program', 'http-errors', 'cache', 'dynamic-update', 'log-profile'];
       for (const s of sections) {
         const result = format(`  ${s} test\n    maxconn 1000\n`);
         expect(result).toMatch(new RegExp(`^${s}`, 'm'));
@@ -97,6 +97,11 @@ describe('FormattingProvider', () => {
   });
 
   describe('comment handling', () => {
+    it('keeps preprocessor directives at column zero', () => {
+      const result = format('frontend f\n  .if feature(QUIC)\n  bind quic4@:443\n  .endif\n');
+      expect(result).toBe('frontend f\n.if feature(QUIC)\n    bind quic4@:443\n.endif\n');
+    });
+
     it('indents inline comment lines inside a section', () => {
       const result = format('backend web\n# a comment\n    balance roundrobin\n');
       expect(result).toContain('    # a comment');
