@@ -22,6 +22,7 @@ const SECTION_SYMBOL_KIND: Record<SectionType, SymbolKind> = {
   cache:        SymbolKind.Module,
   acme:         SymbolKind.Module,
   'dynamic-update': SymbolKind.Module,
+  'log-profile': SymbolKind.Module,
   unknown:      SymbolKind.Module,
 };
 

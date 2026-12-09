@@ -208,6 +208,13 @@ const MAILERS: SpecialSectionDef[] = [
 
 const RING: SpecialSectionDef[] = [
   {
+    name: 'size',
+    sections: ['ring'],
+    signature: 'size <size>',
+    description: 'Set the ring buffer size in bytes, with an optional size suffix.',
+    since: '2.2',
+  },
+  {
     name: 'description',
     sections: ['ring'],
     signature: 'description <text>',
@@ -249,6 +256,25 @@ const RING: SpecialSectionDef[] = [
     signature: 'timeout connect <timeout>',
     description: 'Set the connection timeout to the remote syslog server.',
     since: '2.2',
+  },
+];
+
+// ─── LOG-PROFILE ─────────────────────────────────────────────────────────────
+
+const LOG_PROFILE: SpecialSectionDef[] = [
+  {
+    name: 'log-tag',
+    sections: ['log-profile'],
+    signature: 'log-tag <string>',
+    description: 'Override the syslog tag for entries built with this log profile.',
+    since: '3.1',
+  },
+  {
+    name: 'on',
+    sections: ['log-profile'],
+    signature: 'on <step> [drop] [format <format>] [sd <structured-data-format>]',
+    description: 'Override or drop log output for one logging step.',
+    since: '3.1',
   },
 ];
 
@@ -405,6 +431,7 @@ export const SPECIAL_SECTION_DIRECTIVES: SpecialSectionDef[] = [
   ...USERLIST,
   ...MAILERS,
   ...RING,
+  ...LOG_PROFILE,
   ...LOG_FORWARD,
   ...PROGRAM,
   ...HTTP_ERRORS,

@@ -17,8 +17,10 @@ npm run tls:check      # fail if latest.json moved past the pinned version or th
 ```
 
 The guideline version is pinned in `scripts/generate-tls-profiles.cjs` (`GUIDELINE_VERSION`).
-Mozilla archived the generator on 2026-05-28, so a new version is a deliberate
-update: bump the constant, regenerate, and review the diff in both extensions.
+Mozilla archived the original generator on 2026-05-28 and its front page now
+points to the [TLSRef Configurator](https://configurator.tlsref.org/). The
+guideline JSON endpoint remains the pinned data source, so a new version is a
+deliberate update: bump the constant, regenerate, and review the diff in both extensions.
 The `TLS guideline drift` workflow runs `tls:check` weekly.
 
 ## Settings
@@ -92,7 +94,7 @@ means every diagnostic on that line.
 
 ## Fixtures
 
-`test/fixtures/mozilla/` holds the output of the Mozilla generator (guideline
+`test/fixtures/mozilla/` holds the output of the TLSRef Configurator (guideline
 6.0, HSTS on) for each profile: HAProxy 3.0 with OpenSSL 3.5.0, and HAProxy 2.1
 with OpenSSL 1.1.1w for the `no-tlsv1x` style. They must produce zero TLS
 diagnostics under their own profile (`test/validator/tls/tlsLint.test.ts`).

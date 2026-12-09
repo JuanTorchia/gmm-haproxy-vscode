@@ -3,7 +3,7 @@ import { X509Certificate } from 'crypto';
 import { pathToFileURL } from 'url';
 import { Hover, MarkupKind, Position } from 'vscode-languageserver/node';
 import { HaproxyDocument } from '../parser/ast';
-import { commonName, daysLeft, formatName } from '../certificates/analysis';
+import { commonName, daysLeft, formatName, validFromDate, validToDate } from '../certificates/analysis';
 import { describeKey } from '../certificates/certificateFile';
 import { CertificateLoader, LoadedCertificates } from '../certificates/certificateLoader';
 import { CertificateConfig, collectCertificateConfig, referenceAt, withBase } from '../certificates/certificateReferences';
@@ -48,8 +48,8 @@ function certificateHover(loaded: LoadedCertificates | undefined, now: Date): st
     `| Subject | ${escape(formatName(leaf.subject))} |`,
     `| SAN | ${escape((leaf.subjectAltName ?? '').replace(/IP Address:/g, 'IP:')) || '—'} |`,
     `| Issuer | ${escape(formatName(leaf.issuer))} |`,
-    `| Valid from | ${day(leaf.validFromDate)} |`,
-    `| Expires | ${day(leaf.validToDate)} (${remaining(leaf, now)}) |`,
+    `| Valid from | ${day(validFromDate(leaf))} |`,
+    `| Expires | ${day(validToDate(leaf))} (${remaining(leaf, now)}) |`,
     `| Key | ${describeKey(leaf.publicKey)}${keyStatus(loaded, leaf)} |`,
   ];
   if (count > 1) lines.push('', `**Chain:** ${loaded.certificates.map((c) => escape(commonName(c))).join(' → ')}`);
@@ -61,7 +61,7 @@ function caHover(loaded: LoadedCertificates | undefined, now: Date): string | un
   if (!loaded) return undefined;
   const count = loaded.certificates.length;
   const rows = loaded.certificates.slice(0, MAX_LISTED)
-    .map((c) => `| ${escape(commonName(c))} | ${day(c.validToDate)} (${remaining(c, now)}) |`);
+    .map((c) => `| ${escape(commonName(c))} | ${day(validToDate(c))} (${remaining(c, now)}) |`);
   return [
     `**CA file** \`${path.basename(loaded.file)}\` · ${count} certificate${count === 1 ? '' : 's'}`,
     '', '| Certificate | Expires |', '| --- | --- |', ...rows,
@@ -75,7 +75,7 @@ function crtListHover(reference: string, config: CertificateConfig, loader: Cert
   const entries = parseCrtList(list.text);
   const rows = entries.slice(0, MAX_LISTED).map((entry) => {
     const leaf = loader.certificates(withBase(config.crtBase, entry.path))?.certificates[0];
-    const summary = leaf ? `${escape(commonName(leaf))} | ${day(leaf.validToDate)} (${remaining(leaf, now)})` : '— | —';
+    const summary = leaf ? `${escape(commonName(leaf))} | ${day(validToDate(leaf))} (${remaining(leaf, now)})` : '— | —';
     return `| \`${escape(path.basename(entry.path))}\` | ${summary} |`;
   });
   return [
@@ -93,7 +93,7 @@ function keyStatus(loaded: LoadedCertificates, leaf: X509Certificate): string {
 
 function remaining(certificate: X509Certificate, now: Date): string {
   const days = daysLeft(certificate, now);
-  if (certificate.validToDate.getTime() <= now.getTime()) return `**expired ${-days} day${-days === 1 ? '' : 's'} ago**`;
+  if (validToDate(certificate).getTime() <= now.getTime()) return `**expired ${-days} day${-days === 1 ? '' : 's'} ago**`;
   return `${days} day${days === 1 ? '' : 's'} left`;
 }
 

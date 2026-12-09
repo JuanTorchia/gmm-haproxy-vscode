@@ -56,11 +56,21 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Real-world corpus
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:corpus
+
       - name: Build bundles
         run: npm run build
 
-      - name: Integration tests (Linux)
+      - name: Integration tests (latest VS Code)
         if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a npm run test:integration
+
+      - name: Integration tests (minimum VS Code)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          VSCODE_VERSION: '1.110.0'
         run: xvfb-run -a npm run test:integration
 
       - name: Package extension (dry-run)

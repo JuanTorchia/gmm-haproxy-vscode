@@ -8,6 +8,7 @@
 **/*.d.ts
 test/**
 coverage/**
+.cache/**
 docs/**
 out/**
 .claude/**

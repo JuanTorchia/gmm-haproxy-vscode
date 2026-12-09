@@ -188,6 +188,26 @@ describe('HaproxyParser', () => {
     expect(doc.sections[0]?.directives[0]?.keyword.value).toBe('balance');
   });
 
+  it('ignores configuration preprocessor directives inside and outside sections', () => {
+    const text = [
+      ".notice 'starting'",
+      'frontend https',
+      '    bind :443',
+      '.if feature(QUIC)',
+      '    bind quic4@:443',
+      '.endif',
+    ].join('\n');
+    const doc = parser.parse(text, 'test://preprocessor');
+    expect(doc.parseErrors).toEqual([]);
+    expect(doc.sections[0]?.directives.map((directive) => directive.keyword.value)).toEqual(['bind', 'bind']);
+  });
+
+  it('parses log-profile as a section', () => {
+    const doc = parser.parse('log-profile keys\n    on any format raw\n', 'test://log-profile');
+    expect(doc.sections[0]?.type).toBe('log-profile');
+    expect(doc.sections[0]?.directives[0]?.keyword.value).toBe('on');
+  });
+
   it('parses the TLS termination fixture', () => {
     const text = fs.readFileSync(
       path.join(__dirname, '../fixtures/tls-termination.cfg'),

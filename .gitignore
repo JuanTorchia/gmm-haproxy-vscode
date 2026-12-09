@@ -1,4 +1,5 @@
 node_modules/
+.cache/
 client/node_modules/
 server/node_modules/
 client/out/

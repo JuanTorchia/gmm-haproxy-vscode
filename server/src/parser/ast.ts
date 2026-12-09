@@ -45,6 +45,7 @@ export type SectionType =
   | 'cache'
   | 'acme'
   | 'dynamic-update'
+  | 'log-profile'
   | 'unknown';
 
 /** A section block, e.g. `frontend http-in` with all its directives. */

@@ -2,7 +2,7 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { CodeLens } from 'vscode-languageserver/node';
 import { HaproxyDocument } from '../parser/ast';
-import { daysLeft } from '../certificates/analysis';
+import { daysLeft, validToDate } from '../certificates/analysis';
 import { CertificateLoader, LoadedCertificates } from '../certificates/certificateLoader';
 import { collectCertificateConfig } from '../certificates/certificateReferences';
 import { OPEN_IN_CERTVIEW_COMMAND } from '../certificates/certView';
@@ -12,7 +12,7 @@ import { toRange } from '../validation/rules/shared';
 function expiryNote(loaded: LoadedCertificates, now: Date): string {
   const leaf = loaded.certificates[0];
   if (!leaf) return '';
-  if (leaf.validToDate.getTime() <= now.getTime()) return ' · expired';
+  if (validToDate(leaf).getTime() <= now.getTime()) return ' · expired';
   const days = daysLeft(leaf, now);
   return days === 0 ? ' · expires today' : ` · expires in ${days} day${days === 1 ? '' : 's'}`;
 }

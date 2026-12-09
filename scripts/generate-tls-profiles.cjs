@@ -2,9 +2,9 @@
 // Regenerates server/src/data/mozilla-tls.json from the Mozilla Server Side TLS
 // guidelines. Run with `npm run tls:generate`.
 //
-// The guideline version is pinned: Mozilla archived the generator in May 2026,
-// so moving to a new version is a deliberate change made in both gmm-nginx-vscode
-// and gmm-haproxy-vscode (see docs/tls-lint.md).
+// The guideline version is pinned: Mozilla moved the generator UI to
+// https://configurator.tlsref.org/ in 2026, while the guideline JSON endpoint
+// remains available. Moving to a new version is a deliberate cross-repo change.
 //
 //   --check   fail if the committed catalog differs from the pinned guideline,
 //             or if latest.json has moved past the pinned version

@@ -69,6 +69,10 @@ describe('action sub-keyword rule', () => {
       expect(actionDiags(inBackend('http-after-response set-header X-Test v'))).toHaveLength(0);
     });
 
+    it('accepts dynamically registered Lua actions', () => {
+      expect(actionDiags(inBackend('http-response lua.set-status-418'))).toHaveLength(0);
+    });
+
     it('ignores directives that carry no action', () => {
       expect(actionDiags(inFrontend('tcp-request inspect-delay 5s'))).toHaveLength(0);
     });

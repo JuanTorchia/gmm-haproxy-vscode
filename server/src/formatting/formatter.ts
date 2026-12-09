@@ -6,6 +6,11 @@ const SECTION_KEYWORDS = new Set([
   'userlist', 'peers', 'resolvers', 'mailers', 'ring',
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
+  'log-profile',
+]);
+
+const PREPROCESSOR_DIRECTIVES = new Set([
+  '.alert', '.else', '.elif', '.endif', '.if', '.notice', '.warning',
 ]);
 
 /**
@@ -47,7 +52,9 @@ export class FormattingProvider {
 
       const firstWord = trimmed.split(/\s+/)[0]?.toLowerCase() ?? '';
 
-      if (SECTION_KEYWORDS.has(firstWord)) {
+      if (PREPROCESSOR_DIRECTIVES.has(firstWord)) {
+        formattedLines.push(trimmed);
+      } else if (SECTION_KEYWORDS.has(firstWord)) {
         inSection = true;
         formattedLines.push(trimmed); // section headers at column 0
       } else if (inSection) {

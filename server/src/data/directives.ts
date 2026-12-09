@@ -37,14 +37,21 @@ export const DIRECTIVES: DirectiveDef[] = [
   // ─── BALANCE ──────────────────────────────────────────────────────────────
   {
     name: 'balance',
-    signature: 'balance <algorithm> [<arguments>]',
-    minArgs: 1,
-    requiredArgs: ['an algorithm'],
+    signature: 'balance [<algorithm> [<arguments>]]',
     description: 'Define the load balancing algorithm used in a backend.',
     sections: DLB,
     since: '1.0',
     category: 'load-balancing',
     docsUrl: `${DOCS}#balance`,
+  },
+  {
+    name: 'hash-preserve-affinity',
+    signature: 'hash-preserve-affinity { always | maxconn | maxqueue }',
+    description: 'Preserve a hash-based server assignment when the selected server is unavailable.',
+    sections: DLB,
+    since: '1.8',
+    category: 'load-balancing',
+    docsUrl: `${DOCS}#hash-preserve-affinity`,
   },
   {
     name: 'dispatch',
@@ -928,6 +935,15 @@ export const DIRECTIVES: DirectiveDef[] = [
     category: 'health-check',
   },
   {
+    name: 'option socket-stats',
+    signature: 'option socket-stats',
+    description: 'Collect and report statistics separately for each listening socket.',
+    sections: DFL,
+    since: '2.4',
+    category: 'stats',
+    docsUrl: `${DOCS}#option socket-stats`,
+  },
+  {
     name: 'option idle-close-on-response',
     signature: 'option idle-close-on-response',
     description: 'Close idle connections immediately upon receiving a response.',
@@ -1112,6 +1128,15 @@ export const DIRECTIVES: DirectiveDef[] = [
     sections: ALL_PROXY,
     since: '1.5',
     category: 'stats',
+  },
+  {
+    name: 'stats show-modules',
+    signature: 'stats show-modules',
+    description: 'Show loaded filter and service modules on the statistics page.',
+    sections: FL,
+    since: '2.4',
+    category: 'stats',
+    docsUrl: `${DOCS}#stats show-modules`,
   },
   {
     name: 'stats admin',

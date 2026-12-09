@@ -9,6 +9,7 @@ async function main() {
     await runTests({
       extensionDevelopmentPath,
       extensionTestsPath,
+      version: process.env.VSCODE_VERSION || undefined,
       // test/fixtures is the workspace, so certificate files there may be read.
       launchArgs: [path.resolve(__dirname, '../fixtures'), '--disable-extensions'],
     });

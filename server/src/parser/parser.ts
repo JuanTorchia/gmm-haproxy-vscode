@@ -15,6 +15,11 @@ const SECTION_KEYWORDS = new Set<string>([
   'userlist', 'peers', 'resolvers', 'mailers', 'ring',
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
+  'log-profile',
+]);
+
+const PREPROCESSOR_DIRECTIVES = new Set<string>([
+  '.alert', '.else', '.elif', '.endif', '.if', '.notice', '.warning',
 ]);
 
 /**
@@ -44,6 +49,8 @@ export class HaproxyParser {
       const firstToken = tokens[0];
       if (!firstToken) continue;
       const keyword = firstToken.value.toLowerCase();
+
+      if (PREPROCESSOR_DIRECTIVES.has(keyword)) continue;
 
       if (SECTION_KEYWORDS.has(keyword)) {
         if (currentSection) {

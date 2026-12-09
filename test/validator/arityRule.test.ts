@@ -29,7 +29,6 @@ describe('arity rule', () => {
       ['server', inBackend, 'a name and an address'],
       ['server web1', inBackend, 'an address'],
       ['server-template web 1-3', inBackend, 'an address'],
-      ['balance', inBackend, 'an algorithm'],
       ['use-server', inBackend, 'a server name'],
       ['acl is_api', inFrontend, 'a criterion'],
       ['mode', inFrontend, 'a mode (tcp, http or log)'],
@@ -58,9 +57,9 @@ describe('arity rule', () => {
     });
 
     it('underlines the keyword', () => {
-      const range = arityDiags(inBackend('balance'))[0]?.range;
+      const range = arityDiags(inBackend('server'))[0]?.range;
       expect(range?.start).toEqual({ line: 1, character: 4 });
-      expect(range?.end).toEqual({ line: 1, character: 11 });
+      expect(range?.end).toEqual({ line: 1, character: 10 });
     });
 
     it('checks global maxconn too', () => {
@@ -101,6 +100,7 @@ describe('arity rule', () => {
       ['server web1 10.0.0.1:80', inBackend],
       ['server-template web 1-3 app.internal:80 check', inBackend],
       ['balance roundrobin', inBackend],
+      ['balance', inBackend],
       ['mode http', inFrontend],
       ['log global', inFrontend],
       ['errorfile 503 /etc/haproxy/errors/503.http', inBackend],
