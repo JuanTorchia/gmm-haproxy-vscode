@@ -2,7 +2,7 @@
   "name": "gmm-haproxy-vscode",
   "displayName": "HAProxy Config",
   "description": "Version-aware HAProxy 2.4–3.4 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia",
@@ -294,6 +294,8 @@
     "package": "vsce package",
     "package:check": "node scripts/check-vsix-contents.cjs",
     "demo:gifs": "node scripts/generate-demo-gifs.cjs",
+    "docs:settings": "node scripts/generate-readme-settings.cjs",
+    "docs:check": "node scripts/generate-readme-settings.cjs --check",
     "tls:generate": "node scripts/generate-tls-profiles.cjs",
     "tls:check": "node scripts/generate-tls-profiles.cjs --check",
     "ingress:generate": "node scripts/generate-kubernetes-ingress-catalog.cjs",
