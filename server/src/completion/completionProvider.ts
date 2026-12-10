@@ -7,9 +7,9 @@ import {
 } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, SectionType } from '../parser/ast';
 import { VersionRegistry } from '../registry/versionRegistry';
-import { ACTIONS, ActionRulesets } from '../data/actions';
+import { ActionRulesets } from '../data/actions';
 import { FETCH_METHODS, PREDEFINED_ACLS } from '../data/acl';
-import { SERVER_PARAMS } from '../data/server-params';
+import { ACTION_CATALOG, SERVER_PARAM_CATALOG } from '../registry/upstreamKeywords';
 import { parseLineContext } from './completionContext';
 import {
   buildDirectiveDoc, buildActionDoc, buildFetchMethodDoc, buildServerParamDoc,
@@ -22,6 +22,7 @@ const SECTION_KEYWORDS: SectionType[] = [
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
   'log-profile',
+  'crt-store', 'traces', 'fcgi-app', 'healthcheck', 'http-hardening',
 ];
 
 /**
@@ -134,7 +135,7 @@ export class CompletionProvider {
     const key = Object.keys(requiredRuleset)[0] as keyof ActionRulesets;
     const items: CompletionItem[] = [];
 
-    for (const action of ACTIONS) {
+    for (const action of ACTION_CATALOG) {
       if (!action.rulesets[key]) continue;
       const isDeprecated = action.deprecated !== undefined;
       const item: CompletionItem = {
@@ -204,7 +205,7 @@ export class CompletionProvider {
 
   private serverParamCompletions(): CompletionItem[] {
     const items: CompletionItem[] = [];
-    for (const param of SERVER_PARAMS) {
+    for (const param of SERVER_PARAM_CATALOG) {
       const isDeprecated = param.deprecated !== undefined;
       const item: CompletionItem = {
         label: param.name,

@@ -95,7 +95,7 @@ export const ACTIONS: ActionDef[] = [
     signature: '',
     description: 'Silently drop the QUIC datagram.',
     rulesets: { quicIni: true },
-    since: '2.6',
+    since: '3.1',
   },
 
   // ── Header manipulation ───────────────────────────────────────────────────
@@ -332,7 +332,7 @@ export const ACTIONS: ActionDef[] = [
     signature: '',
     description: 'Force logging for this connection/request, even if log-format is off.',
     rulesets: { quicIni: true, tcpRqCon: true, tcpRqSes: true, tcpRqCnt: true, tcpRsCnt: true, httpReq: true, httpRes: true, httpAft: true },
-    since: '2.4',
+    since: '3.1',
   },
   {
     name: 'set-log-level',
@@ -489,7 +489,7 @@ export const ACTIONS: ActionDef[] = [
     signature: '<expr>',
     description: 'Override the number of retries for the current request.',
     rulesets: { tcpRqCnt: true, httpReq: true },
-    since: '2.6',
+    since: '3.1',
   },
 
   // ── Mode switch ───────────────────────────────────────────────────────────
@@ -641,6 +641,6 @@ export const ACTIONS: ActionDef[] = [
     signature: '',
     description: 'Trigger a QUIC retry for the current initial packet.',
     rulesets: { quicIni: true },
-    since: '2.8',
+    since: '3.1',
   },
 ];

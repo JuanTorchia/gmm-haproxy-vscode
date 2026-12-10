@@ -1,7 +1,7 @@
 import { Hover, MarkupKind, Position, Range } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, HaproxyDirective, SourceRange, Token } from '../parser/ast';
 import { VersionRegistry } from '../registry/versionRegistry';
-import { ACTIONS } from '../data/actions';
+import { ACTION_CATALOG } from '../registry/upstreamKeywords';
 import { FETCH_METHODS, PREDEFINED_ACLS } from '../data/acl';
 import {
   buildActionContent,
@@ -46,7 +46,7 @@ export class HoverProvider {
       }
 
       case 'action': {
-        const action = ACTIONS.find((a) => a.name === target.name);
+        const action = ACTION_CATALOG.find((a) => a.name === target.name);
         if (!action) return null;
         return {
           contents: { kind: MarkupKind.Markdown, value: buildActionContent(action, target.parentDirective) },

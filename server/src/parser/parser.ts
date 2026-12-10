@@ -16,6 +16,7 @@ const SECTION_KEYWORDS = new Set<string>([
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
   'log-profile',
+  'crt-store', 'traces', 'fcgi-app', 'healthcheck', 'http-hardening',
 ]);
 
 const PREPROCESSOR_DIRECTIVES = new Set<string>([
@@ -126,7 +127,15 @@ class SectionBuilder {
     return modeValue === 'http' || modeValue === 'tcp' ? modeValue : undefined;
   }
 
-  build(mode = this.ownMode()): HaproxySection {
+  /** True when `tcp-request content switch-mode http` upgrades the TCP stream to HTTP. */
+  switchesToHttp(): boolean {
+    return this.directives.some((d) => {
+      const words = [d.keyword, ...d.args].map((t) => t.value.toLowerCase());
+      return words.slice(0, 4).join(' ') === 'tcp-request content switch-mode http';
+    });
+  }
+
+  build(mode: 'http' | 'tcp' | undefined): HaproxySection {
     return {
       type: this.type,
       name: this.name,
@@ -155,6 +164,8 @@ function resolveMode(
   section: SectionBuilder,
   defaultsModesByName: ReadonlyMap<string, 'http' | 'tcp'>
 ): 'http' | 'tcp' | undefined {
+  // A stream upgraded with switch-mode runs both TCP and HTTP rules, so the mode is mixed.
+  if (section.switchesToHttp()) return undefined;
   const ownMode = section.ownMode();
   if (ownMode) return ownMode;
 

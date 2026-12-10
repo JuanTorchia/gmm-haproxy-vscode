@@ -8,6 +8,26 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-10
+
+### Added
+- HAProxy 3.5 (released 2026-12-02) is a selectable `haproxy.version`.
+- Every keyword documented by the HAProxy 2.4–3.5 configuration manuals is now known, with the version that introduced it: the native `acme` section and `acme.scheduler`, `ssl-f-use`, `cpu-policy`, `cpu-set`, `dns-accept-family`, `http-request`/`http-response pause` (3.2), the `healthcheck` section, `tune.bufsize.large`/`.small`, `option use-small-buffers` and the `*-headers-bin` actions (3.4), the `http-hardening` section, `decompression`, `filter-config`/`-enable`/`-disable` and `do-ocsp-request` (3.5). Keywords the hand-written catalog lacked get completion and hover from the manual, including server options such as `idle-ping`, `check-reuse-pool`, `strict-maxconn` and `healthcheck`.
+- The `crt-store`, `traces`, `fcgi-app`, `healthcheck` and `http-hardening` sections are recognized, highlighted and shown in the Outline.
+- The keyword index is generated from `doc/configuration.txt` of every supported branch (`npm run catalog:generate`). A unit test fails when a hand-written entry contradicts the manual, and a weekly `catalog-drift` workflow fails when upstream documents keywords the index lacks.
+- The real-world corpus now also runs the 460 configurations embedded in the HAProxy 3.5.0 reg-tests against 3.5, with zero errors.
+- A new `acme-haproxy-3.2.cfg` example shows native ACME validated against the default version.
+
+### Changed
+- Removed in 3.5 and reported as errors with a migration hint: `dispatch`, `transparent`, `option transparent`, `master-worker` and the `tune.quic.*` settings renamed in 3.3. `no-quic` is reported as removed in 3.3.
+- Rule actions are now version-gated: `http-request pause` on HAProxy 3.1 is reported with the version that added it.
+- Corrected the version tags of about 40 keywords against the manuals (for example `ssl-security-level` is 3.0, `ssl-provider` 2.6, `hash-preserve-affinity` 3.2).
+
+### Fixed
+- Valid HAProxy 3.2+ configurations no longer show false "Unknown directive" errors for ACME, `ssl-f-use`, `cpu-policy`, `tune.bufsize.large`, `healthcheck` or `http-request pause`.
+- `no option …`/`default option …`, three-word keywords such as `capture request header`, and `http-check set-var(…)` are no longer reported as unknown.
+- HTTP health checks (`option httpchk`, `http-check …`), `retry-on`, `unique-id-format` and `option prefer-last-server` are no longer rejected in TCP mode, which HAProxy accepts. HTTP rules after `tcp-request content switch-mode http` and HTTP settings in a TCP `defaults` section are no longer reported either.
+
 ## [0.11.2] — 2026-12-09
 
 ### Added

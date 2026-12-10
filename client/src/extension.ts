@@ -127,11 +127,12 @@ function registerCommands(
 
   context.subscriptions.push(
     commands.registerCommand('haproxy.selectVersion', async () => {
-      const versions = ['2.4', '2.6', '2.8', '3.0', '3.1', '3.2', '3.3', '3.4'];
+      const versions = ['2.4', '2.6', '2.8', '3.0', '3.1', '3.2', '3.3', '3.4', '3.5'];
       const current = workspace.getConfiguration('haproxy').get<string>('version', '3.2');
       const selected = await window.showQuickPick(
         versions.map((v) => ({
           label:
+            v === '3.5' ? `${v} (latest stable)` :
             v === '3.4' ? `${v} (latest LTS)` :
             v === '3.2' ? `${v} (LTS)` :
             v === '2.8' ? `${v} (LTS)` :

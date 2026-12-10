@@ -8,11 +8,13 @@ import { scanKubernetesIngressYaml } from '../../server/src/ingress/scanner';
 import { validateKubernetesIngressYaml } from '../../server/src/ingress/providers';
 
 interface CorpusEntry {
-  readonly kind: 'haproxy' | 'kubernetes';
+  readonly kind: 'haproxy' | 'vtc' | 'kubernetes';
   readonly repository: string;
   readonly path: string;
   readonly file: string;
   readonly knownInvalid?: boolean;
+  /** HAProxy version the file targets; the real-world configs are checked against 3.4. */
+  readonly version?: string;
 }
 
 const CACHE = path.resolve(__dirname, '..', '..', '.cache', 'haproxy-corpus');
@@ -22,16 +24,21 @@ const registry = new VersionRegistry();
 
 describe('real-world HAProxy corpus', () => {
   it('contains between 50 and 200 pinned public files', () => {
-    expect(entries.length).toBeGreaterThanOrEqual(50);
-    expect(entries.length).toBeLessThanOrEqual(200);
+    const pinned = entries.filter((candidate) => candidate.kind !== 'vtc');
+    expect(pinned.length).toBeGreaterThanOrEqual(50);
+    expect(pinned.length).toBeLessThanOrEqual(200);
   });
 
-  for (const entry of entries.filter((candidate) => candidate.kind === 'haproxy')) {
-    it(`parses and validates ${entry.repository}/${entry.path}`, () => {
+  it('contains the upstream reg-tests', () => {
+    expect(entries.filter((candidate) => candidate.kind === 'vtc').length).toBeGreaterThanOrEqual(400);
+  });
+
+  for (const entry of entries.filter((candidate) => candidate.kind === 'haproxy' || candidate.kind === 'vtc')) {
+    it(`parses and validates ${entry.repository}/${entry.path} (${path.basename(entry.file)})`, () => {
       const text = fs.readFileSync(path.join(CACHE, entry.file), 'utf8');
       const document = parser.parse(text, `corpus://${entry.repository}/${entry.path}`);
       expect(document.parseErrors).toEqual([]);
-      const diagnostics = new ValidationProvider(registry, '3.4').validate(document);
+      const diagnostics = new ValidationProvider(registry, entry.version ?? '3.4').validate(document);
       const errors = diagnostics.filter((diagnostic) => diagnostic.severity === 1);
       if (!entry.knownInvalid) expect(errors.map((diagnostic) => diagnostic.message)).toEqual([]);
     });

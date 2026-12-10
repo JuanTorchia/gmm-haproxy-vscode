@@ -50,11 +50,38 @@ async function sourceEntries(source) {
     .map((entry) => ({ ...source, path: entry.path }));
 }
 
+/**
+ * Configurations embedded in a varnishtest file (`haproxy h1 -conf { ... }`),
+ * skipping those the test expects HAProxy to reject (`-conf-BAD`).
+ */
+function vtcConfigs(text) {
+  const lines = text.split('\n');
+  const configs = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*haproxy\s+\S+.*-conf(?:-OK)?\s*\{\s*$/.test(lines[i])) continue;
+    const body = [];
+    let depth = 1;
+    for (i++; i < lines.length; i++) {
+      for (const char of lines[i]) depth += char === '{' ? 1 : char === '}' ? -1 : 0;
+      if (depth <= 0) break;
+      body.push(lines[i]);
+    }
+    configs.push(body.join('\n'));
+  }
+  return configs;
+}
+
+/** Downloads one corpus file; a reg-test yields one cached config per embedded configuration. */
 async function download(entry) {
   const relative = path.join(entry.repository.replace('/', '__'), entry.path);
-  const destination = path.join(CACHE, 'files', relative);
   const rawUrl = `https://raw.githubusercontent.com/${entry.repository}/${entry.revision}/${entry.path}`;
-  const text = await fetchText(rawUrl);
+  const fetched = await fetchText(rawUrl);
+  const texts = entry.kind === 'vtc' ? vtcConfigs(fetched) : [fetched];
+  return Promise.all(texts.map((text, n) => save(entry, texts.length > 1 ? `${relative}.${n + 1}.cfg` : relative, text)));
+}
+
+async function save(entry, relative, text) {
+  const destination = path.join(CACHE, 'files', relative);
   await fs.mkdir(path.dirname(destination), { recursive: true });
   await fs.writeFile(destination, text);
   return {
@@ -63,6 +90,7 @@ async function download(entry) {
     repository: entry.repository,
     revision: entry.revision,
     path: entry.path,
+    ...(entry.version ? { version: entry.version } : {}),
     knownInvalid: (entry.knownInvalid ?? []).includes(entry.path),
     sourceUrl: `https://github.com/${entry.repository}/blob/${entry.revision}/${entry.path}`,
     file: path.relative(CACHE, destination),
@@ -86,15 +114,18 @@ async function main() {
   const manifest = JSON.parse(await fs.readFile(MANIFEST, 'utf8'));
   const groups = await Promise.all(manifest.sources.map(sourceEntries));
   const entries = groups.flat();
-  if (entries.length < 50 || entries.length > 200) {
-    throw new Error(`Expected 50-200 corpus files, found ${entries.length}`);
+  const pinned = entries.filter((entry) => entry.kind !== 'vtc').length;
+  if (pinned < 50 || pinned > 200) {
+    throw new Error(`Expected 50-200 corpus files, found ${pinned}`);
   }
   await fs.rm(CACHE, { recursive: true, force: true });
   await fs.mkdir(CACHE, { recursive: true });
-  const downloaded = await parallelMap(entries, download);
+  const downloaded = (await parallelMap(entries, download)).flat();
   await fs.writeFile(INDEX, `${JSON.stringify(downloaded, null, 2)}\n`);
-  const configs = downloaded.filter((entry) => entry.kind === 'haproxy').length;
-  console.log(`Fetched ${configs} HAProxy configs and ${downloaded.length - configs} Kubernetes manifests.`);
+  const count = (kind) => downloaded.filter((entry) => entry.kind === kind).length;
+  console.log(
+    `Fetched ${count('haproxy')} HAProxy configs, ${count('vtc')} HAProxy reg-tests and ${count('kubernetes')} Kubernetes manifests.`
+  );
 }
 
 main().catch((error) => {

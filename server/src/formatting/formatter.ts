@@ -7,6 +7,7 @@ const SECTION_KEYWORDS = new Set([
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
   'log-profile',
+  'crt-store', 'traces', 'fcgi-app', 'healthcheck', 'http-hardening',
 ]);
 
 const PREPROCESSOR_DIRECTIVES = new Set([
