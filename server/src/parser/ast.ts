@@ -46,6 +46,11 @@ export type SectionType =
   | 'acme'
   | 'dynamic-update'
   | 'log-profile'
+  | 'crt-store'
+  | 'traces'
+  | 'fcgi-app'
+  | 'healthcheck'
+  | 'http-hardening'
   | 'unknown';
 
 /** A section block, e.g. `frontend http-in` with all its directives. */

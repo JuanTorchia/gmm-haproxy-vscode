@@ -24,8 +24,10 @@ const allowedEntries = [
 
 // Ceilings set from the clean package (10 files, ~1.65 MiB unpacked). Raising
 // either one must be a deliberate change in the same PR that grows the package.
+// 2.5 MiB: the server bundles the keyword index generated from the HAProxy
+// manuals (~200 KB), which took the package to ~2.13 MiB.
 const maxFileCount = 10;
-const maxTotalBytes = 2 * 1024 * 1024;
+const maxTotalBytes = 2.5 * 1024 * 1024;
 
 // Keep this list intentionally conservative. If a file matches one of these
 // patterns, publishing should stop until `.vscodeignore` excludes it.

@@ -117,6 +117,14 @@ suite('Documented examples', () => {
     assert.strictEqual(errors.length, 0, errors.map((diagnostic) => diagnostic.message).join(', '));
   });
 
+  test('opens the HAProxy 3.2 ACME example without errors', async () => {
+    const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'acme-haproxy-3.2.cfg'));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const errors = vscode.languages.getDiagnostics(doc.uri)
+      .filter((diagnostic) => diagnostic.severity === vscode.DiagnosticSeverity.Error);
+    assert.strictEqual(errors.length, 0, errors.map((diagnostic) => diagnostic.message).join(', '));
+  });
+
   test('keeps the diagnostics example aligned with its claims', async () => {
     const doc = await openHaproxyDocument(path.join(EXAMPLES_PATH, 'diagnostics.cfg'));
     const diagnostics = await waitForDiagnostics(doc);

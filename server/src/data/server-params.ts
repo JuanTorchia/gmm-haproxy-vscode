@@ -154,7 +154,7 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'init-state',
     signature: '{ fully-up | up | down | fully-down }',
     description: 'Set the initial operational state of the server.',
-    since: '2.8',
+    since: '3.1',
   },
 
   // ── Agent checks ──────────────────────────────────────────────────────────
@@ -367,7 +367,7 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'pool-conn-name',
     signature: '<expr>',
     description: 'Expression used to name connections for pool matching (H2 multiplexing).',
-    since: '2.4',
+    since: '3.0',
   },
   {
     name: 'pool-purge-delay',
@@ -467,7 +467,7 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'ws',
     signature: '{ auto | h1 | h2 }',
     description: 'Override the ALPN used for WebSocket connections.',
-    since: '2.6',
+    since: '2.4',
   },
   {
     name: 'crt',
@@ -521,19 +521,19 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'curves',
     signature: '<curves>',
     description: 'Elliptic curve list for ECDHE (e.g. X25519:P-256).',
-    since: '2.4',
+    since: '3.0',
   },
   {
     name: 'sigalgs',
     signature: '<sigalgs>',
     description: 'Signature algorithms for TLS negotiation.',
-    since: '2.4',
+    since: '3.0',
   },
   {
     name: 'client-sigalgs',
     signature: '<sigalgs>',
     description: 'Signature algorithms for client certificate authentication.',
-    since: '2.4',
+    since: '3.0',
   },
   {
     name: 'ssl-min-ver',
@@ -665,7 +665,7 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'log-bufsize',
     signature: '<bufsize>',
     description: 'Buffer size for log forwarding servers.',
-    since: '2.4',
+    since: '3.0',
   },
   {
     name: 'log-proto',
@@ -701,13 +701,13 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     name: 'guid',
     signature: '<string>',
     description: 'Set a globally unique string ID for this server.',
-    since: '2.8',
+    since: '3.0',
   },
   {
     name: 'hash-key',
     signature: '{ id | addr | addr-port }',
     description: 'Define how consistent hash node keys are computed for this server.',
-    since: '2.4',
+    since: '3.0',
   },
 
   // ── Timeouts (server-level overrides) ─────────────────────────────────────

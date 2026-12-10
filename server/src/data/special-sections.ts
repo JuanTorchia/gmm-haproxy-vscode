@@ -42,14 +42,14 @@ const PEERS: SpecialSectionDef[] = [
     sections: ['peers'],
     signature: 'server <name> <addr>[:<port>] [params]',
     description: 'Declare a peer server in a peers section.',
-    since: '2.5',
+    since: '2.4',
   },
   {
     name: 'bind',
     sections: ['peers'],
     signature: 'bind [<address>]:<port> [params]',
     description: 'Define the listening address for the peers channel.',
-    since: '2.5',
+    since: '2.4',
   },
   {
     name: 'table',
@@ -70,7 +70,7 @@ const PEERS: SpecialSectionDef[] = [
     sections: ['peers'],
     signature: 'default-server [params]',
     description: 'Set default parameters for all servers in this peers section.',
-    since: '2.5',
+    since: '2.4',
   },
   {
     name: 'disabled',

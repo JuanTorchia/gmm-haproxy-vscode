@@ -178,17 +178,12 @@ export class ValidationProvider {
     section: HaproxySection,
     out: Diagnostic[]
   ): void {
-    const kwName = directive.keyword.value.toLowerCase();
-    const firstArgLower = directive.args[0]?.value.toLowerCase();
-    const combinedName = firstArgLower ? `${kwName} ${firstArgLower}` : null;
-
-    // Resolve directive: try combined name first (e.g. "tcp-request connection", "option httplog")
-    const def =
-      (combinedName ? this.registry.getDirective(combinedName, this.version) : undefined) ??
-      this.registry.getDirective(kwName, this.version);
+    const target = withoutInversionPrefix(directive);
+    const candidates = candidateNames(target);
+    const def = candidates.map((name) => this.registry.getDirective(name, this.version)).find(Boolean);
 
     if (!def) {
-      out.push(ruleError(directive.keyword.range, this.unresolvedMessage(kwName, combinedName)));
+      out.push(ruleError(target.keyword.range, this.unresolvedMessage(candidates)));
       return;
     }
 
@@ -201,15 +196,13 @@ export class ValidationProvider {
       registry: this.registry,
     };
     for (const rule of DIRECTIVE_RULES) {
-      out.push(...rule(directive, context));
+      out.push(...rule(target, context));
     }
   }
 
   /** Explains why a directive did not resolve: removed, not yet available, or unknown. */
-  private unresolvedMessage(kwName: string, combinedName: string | null): string {
-    const removed =
-      (combinedName ? this.registry.getRemovedDirective(combinedName, this.version) : undefined) ??
-      this.registry.getRemovedDirective(kwName, this.version);
+  private unresolvedMessage(candidates: readonly string[]): string {
+    const removed = candidates.map((name) => this.registry.getRemovedDirective(name, this.version)).find(Boolean);
     if (removed) {
       const message =
         `'${removed.name}' was removed in HAProxy ${removed.removedInVersion} ` +
@@ -217,7 +210,9 @@ export class ValidationProvider {
       return removed.migration ? `${message} ${removed.migration}` : message;
     }
 
-    const combinedSince = combinedName ? this.findSinceVersion(combinedName) : undefined;
+    const kwName = candidates[candidates.length - 1];
+    const combinedName = candidates.length > 1 ? (candidates[candidates.length - 2]) : null;
+    const combinedSince = candidates.slice(0, -1).map((name) => this.findSinceVersion(name)).find(Boolean);
     const nearestVersion = combinedSince ?? this.findSinceVersion(kwName);
     // Only show the two-word form when it names a real directive family
     // (`option foo`); otherwise the second word is just an argument.
@@ -243,4 +238,28 @@ export class ValidationProvider {
     }
     return undefined;
   }
+}
+
+/** Prefixes that invert or reset a keyword (`no option httplog`, `default option httplog`). */
+const INVERSION_PREFIXES = new Set(['no', 'default']);
+
+/** The directive without a leading `no`/`default`, which HAProxy applies to the keyword that follows. */
+function withoutInversionPrefix(directive: HaproxyDirective): HaproxyDirective {
+  const [next, ...rest] = directive.args;
+  if (!next || !INVERSION_PREFIXES.has(directive.keyword.value.toLowerCase())) return directive;
+  return { ...directive, keyword: { value: next.value, range: next.range }, args: rest };
+}
+
+/**
+ * Names to look a directive up by, most specific first: up to three words
+ * (`capture request header`), with parenthesised arguments dropped
+ * (`http-check set-var(check.path)` → `http-check set-var`).
+ */
+function candidateNames(directive: HaproxyDirective): string[] {
+  const words = [directive.keyword.value, ...directive.args.slice(0, 2).map((a) => a.value)].map((w) =>
+    w.toLowerCase().replace(/\(.*$/, '')
+  );
+  const names: string[] = [];
+  for (let n = words.length; n >= 1; n--) names.push(words.slice(0, n).join(' '));
+  return names;
 }

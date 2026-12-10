@@ -18,7 +18,7 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 ## Why DevOps and SRE teams use it
 
 - **Catch mistakes before reloads** — unknown directives, wrong sections, undefined backends, deprecated options, and version mismatches show up while editing.
-- **Edit against the HAProxy version you run** — validate configs for HAProxy 2.4 through 3.4 per workspace.
+- **Edit against the HAProxy version you run** — validate configs for HAProxy 2.4 through 3.5 per workspace. The keyword catalog is checked weekly against the official configuration manual of every supported branch, so new keywords such as native ACME (`acme`, `ssl-f-use`), `healthcheck` and `http-hardening` sections are known with the version that introduced them.
 - **Keep context in VS Code** — completions, hover docs, snippets, formatting, folding, quick fixes, safe backend rename, find all references, and Outline navigation reduce trips to the manual.
 
 If this extension helps you avoid HAProxy config mistakes, consider starring the repo so other operators can find it.
@@ -221,6 +221,7 @@ realistic configs that CI opens in VS Code on every pull request.
 | Feature | Example |
 | --- | --- |
 | Completion, hover, formatting, Outline, references, and rename | [`production-ready.cfg`](examples/production-ready.cfg) |
+| Native ACME and other HAProxy 3.2 keywords, version gating | [`acme-haproxy-3.2.cfg`](examples/acme-haproxy-3.2.cfg) |
 | Removed directives, version validation, routing, timeout, and ACL diagnostics | [`diagnostics.cfg`](examples/diagnostics.cfg) |
 | Mozilla TLS profile lint and quick fixes | [`tls-security.cfg`](examples/tls-security.cfg) |
 | Certificate hover, navigation, expiry, and key matching | [`certificate-checks.cfg`](examples/certificate-checks.cfg) |
@@ -236,6 +237,7 @@ Validate your config against the exact HAProxy version running in production. Sw
 
 | Version | Type | Status |
 |---|---|---|
+| **3.5** | Stable | ✅ Latest stable |
 | **3.4** | LTS | ✅ Latest LTS |
 | **3.3** | Stable | ✅ Supported |
 | **3.2** | LTS | ✅ Recommended — default |
@@ -290,7 +292,7 @@ All settings are available under `File → Preferences → Settings → HAProxy`
 <!-- settings-table:start -->
 | Setting | Default | Description |
 | --- | --- | --- |
-| `haproxy.version` | `3.2` | HAProxy version to validate configuration against. Allowed: `2.4`, `2.6`, `2.8`, `3.0`, `3.1`, `3.2`, `3.3`, `3.4`. |
+| `haproxy.version` | `3.2` | HAProxy version to validate configuration against. Allowed: `2.4`, `2.6`, `2.8`, `3.0`, `3.1`, `3.2`, `3.3`, `3.4`, `3.5`. |
 | `haproxy.validate.enable` | `true` | Enable or disable live configuration validation. |
 | `haproxy.validate.ruleOrder` | `true` | Warn when a rule is written after a rule HAProxy evaluates later. |
 | `haproxy.validate.unreachableBackends` | `true` | Warn about use_backend/default_backend rules shadowed by an unconditional use_backend. |

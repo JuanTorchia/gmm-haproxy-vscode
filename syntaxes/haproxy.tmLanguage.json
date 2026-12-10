@@ -31,7 +31,7 @@
     },
 
     "section-header": {
-      "match": "^(global|defaults|frontend|backend|listen|userlist|peers|resolvers|mailers|ring|log-forward|program|http-errors|cache|acme|dynamic-update)\\b(\\s+([\\w\\-\\.]+))?(\\s+(from)\\s+([\\w\\-\\.]+))?",
+      "match": "^(global|defaults|frontend|backend|listen|userlist|peers|resolvers|mailers|ring|log-forward|program|http-errors|cache|acme|dynamic-update|log-profile|crt-store|traces|fcgi-app|healthcheck|http-hardening)\\b(\\s+([\\w\\-\\.]+))?(\\s+(from)\\s+([\\w\\-\\.]+))?",
       "captures": {
         "1": { "name": "entity.name.section.haproxy" },
         "3": { "name": "entity.name.type.haproxy" },

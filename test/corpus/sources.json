@@ -5,10 +5,21 @@
       "revision": "64a335366dc1bb5431e28a75e3a22e4226ac9b8f",
       "license": "NOASSERTION (fetched only, not redistributed)",
       "include": "^(dev/sse-latency|examples|tests/conf)/.*\\.cfg$",
-      "exclude": ["examples/traces.cfg"],
-      "knownInvalid": ["tests/conf/ports.cfg", "tests/conf/test-fwlc.cfg"],
+      "knownInvalid": [
+        "tests/conf/ports.cfg",
+        "tests/conf/test-fwlc.cfg"
+      ],
       "limit": 60,
       "kind": "haproxy"
+    },
+    {
+      "repository": "haproxy/haproxy",
+      "revision": "cf7df90c5e5f6e0629cfe1626be938c5739a8385",
+      "license": "NOASSERTION (fetched only, not redistributed)",
+      "include": "^reg-tests/.*\\.vtc$",
+      "limit": 1000,
+      "kind": "vtc",
+      "version": "3.5"
     },
     {
       "repository": "haproxytech/haproxy-docker-alpine",

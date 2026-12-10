@@ -1,8 +1,8 @@
 {
   "name": "gmm-haproxy-vscode",
   "displayName": "HAProxy Config",
-  "description": "Version-aware HAProxy 2.4–3.4 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
-  "version": "0.11.2",
+  "description": "Version-aware HAProxy 2.4–3.5 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
+  "version": "0.12.0",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia",
@@ -109,7 +109,8 @@
             "3.1",
             "3.2",
             "3.3",
-            "3.4"
+            "3.4",
+            "3.5"
           ],
           "enumDescriptions": [
             "HAProxy 2.4 (EOL)",
@@ -119,7 +120,8 @@
             "HAProxy 3.1 (EOL)",
             "HAProxy 3.2 LTS (recommended)",
             "HAProxy 3.3",
-            "HAProxy 3.4 LTS (latest LTS)"
+            "HAProxy 3.4 LTS (latest LTS)",
+            "HAProxy 3.5 (latest stable)"
           ],
           "description": "HAProxy version to validate configuration against.",
           "markdownDescription": "HAProxy version to validate configuration against. Affects which directives are considered valid, deprecated, or unavailable."
@@ -296,6 +298,8 @@
     "demo:gifs": "node scripts/generate-demo-gifs.cjs",
     "docs:settings": "node scripts/generate-readme-settings.cjs",
     "docs:check": "node scripts/generate-readme-settings.cjs --check",
+    "catalog:generate": "node scripts/generate-keyword-index.cjs",
+    "catalog:check": "node scripts/generate-keyword-index.cjs --check",
     "tls:generate": "node scripts/generate-tls-profiles.cjs",
     "tls:check": "node scripts/generate-tls-profiles.cjs --check",
     "ingress:generate": "node scripts/generate-kubernetes-ingress-catalog.cjs",

@@ -23,6 +23,11 @@ const SECTION_SYMBOL_KIND: Record<SectionType, SymbolKind> = {
   acme:         SymbolKind.Module,
   'dynamic-update': SymbolKind.Module,
   'log-profile': SymbolKind.Module,
+  'crt-store': SymbolKind.Module,
+  traces: SymbolKind.Module,
+  'fcgi-app': SymbolKind.Module,
+  healthcheck: SymbolKind.Module,
+  'http-hardening': SymbolKind.Module,
   unknown:      SymbolKind.Module,
 };
 

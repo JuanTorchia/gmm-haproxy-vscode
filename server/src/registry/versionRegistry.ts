@@ -3,6 +3,7 @@ import { DIRECTIVES } from '../data/directives';
 import { GLOBAL_DIRECTIVES } from '../data/global';
 import { SPECIAL_SECTION_DIRECTIVES } from '../data/special-sections';
 import { matrixToSections } from '../data/types';
+import { UPSTREAM_DIRECTIVES, UPSTREAM_SECTION_DIRECTIVES } from './upstreamKeywords';
 
 /** A directive definition as used by providers (completion, hover, validation). */
 export interface DirectiveDefinition {
@@ -36,7 +37,7 @@ export interface RemovedDirective {
 }
 
 /** Ordered list of known versions from oldest to newest. */
-const KNOWN_VERSIONS = ['2.4', '2.6', '2.8', '3.0', '3.1', '3.2', '3.3', '3.4'] as const;
+const KNOWN_VERSIONS = ['2.4', '2.6', '2.8', '3.0', '3.1', '3.2', '3.3', '3.4', '3.5'] as const;
 export type KnownVersion = (typeof KNOWN_VERSIONS)[number];
 
 /**
@@ -65,7 +66,7 @@ export class VersionRegistry {
     const map = new Map<string, DirectiveDefinition>();
 
     // Proxy and global directives
-    const ALL_DIRECTIVES = [...DIRECTIVES, ...GLOBAL_DIRECTIVES];
+    const ALL_DIRECTIVES = [...DIRECTIVES, ...GLOBAL_DIRECTIVES, ...UPSTREAM_DIRECTIVES];
     for (const d of ALL_DIRECTIVES) {
       if (this.compareVersions(resolved, d.since) < 0) continue;
       if (d.removed && this.compareVersions(resolved, d.removed) >= 0) continue;
@@ -104,7 +105,7 @@ export class VersionRegistry {
     }
 
     // Special-section directives (peers, resolvers, userlist, mailers, etc.)
-    for (const d of SPECIAL_SECTION_DIRECTIVES) {
+    for (const d of [...SPECIAL_SECTION_DIRECTIVES, ...UPSTREAM_SECTION_DIRECTIVES]) {
       if (this.compareVersions(resolved, d.since) < 0) continue;
       if (d.removed && this.compareVersions(resolved, d.removed) >= 0) continue;
 

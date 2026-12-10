@@ -1,6 +1,7 @@
 import { Diagnostic } from 'vscode-languageserver/node';
 import { HaproxyDirective } from '../../parser/ast';
-import { ACTIONS, ActionRulesets } from '../../data/actions';
+import { ActionRulesets } from '../../data/actions';
+import { ACTION_CATALOG } from '../../registry/upstreamKeywords';
 import { RuleContext, ruleError, ruleWarning } from './shared';
 
 /**
@@ -36,10 +37,14 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
 
   const actionName = stripParens(actionArg.value.toLowerCase());
   if (actionName.startsWith('lua.')) return [];
-  const action = ACTIONS.find((a) => a.name === actionName);
+  const action = ACTION_CATALOG.find((a) => a.name === actionName);
 
   if (!action) {
     return [ruleError(actionArg.range, `Unknown ${resolvedName} action '${actionArg.value}'.`)];
+  }
+  if (registry.compareVersions(version, action.since) < 0) {
+    return [ruleError(actionArg.range,
+      `'${actionName}' is not available in HAProxy ${version}; it was added in HAProxy ${action.since}. Raise haproxy.version or use another action.`)];
   }
   if (!action.rulesets[mapping.key]) {
     return [ruleError(actionArg.range, `'${actionName}' is not a valid action for '${resolvedName}'.`)];
