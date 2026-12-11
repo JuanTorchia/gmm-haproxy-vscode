@@ -6,33 +6,64 @@ const CACHE = path.join(ROOT, '.cache', 'haproxy-corpus');
 const MANIFEST = path.join(ROOT, 'test', 'corpus', 'sources.json');
 const INDEX = path.join(CACHE, 'index.json');
 const CONCURRENCY = 8;
-const RETRIES = 3;
+const RETRIES = 4;
+const MAX_DELAY_MS = 60_000;
 
-async function fetchWithRetry(url, headers) {
+/** Adds the GitHub token when present: anonymous API calls share a 60-requests-per-hour budget. */
+function githubHeaders(env, headers) {
+  return env.GITHUB_TOKEN ? { ...headers, Authorization: `Bearer ${env.GITHUB_TOKEN}` } : headers;
+}
+
+function isRateLimited(response) {
+  if (response.status === 429) return true;
+  return response.status === 403
+    && (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after'));
+}
+
+function isRetryable(response) {
+  return response.status >= 500 || isRateLimited(response);
+}
+
+/** Honours Retry-After, then the rate-limit reset time, then exponential backoff; capped. */
+function retryDelay(response, attempt, now = Date.now()) {
+  const retryAfter = Number(response?.headers.get('retry-after'));
+  const reset = Number(response?.headers.get('x-ratelimit-reset'));
+  let delay = 1000 * 2 ** attempt;
+  if (retryAfter > 0) delay = retryAfter * 1000;
+  else if (response && isRateLimited(response) && reset > 0) delay = Math.max(reset * 1000 - now, delay);
+  return Math.min(delay, MAX_DELAY_MS);
+}
+
+async function fetchWithRetry(url, headers, { fetchImpl = fetch, sleep = defaultSleep } = {}) {
   let lastError;
   for (let attempt = 0; attempt < RETRIES; attempt++) {
+    let response;
     try {
-      const response = await fetch(url, { headers });
-      if (response.ok || (response.status < 500 && response.status !== 429)) return response;
-      lastError = new Error(`${response.status} ${response.statusText}`);
+      response = await fetchImpl(url, { headers });
+      if (!isRetryable(response)) return response;
+      lastError = new Error(`${response.status} ${response.statusText} for ${url}`);
     } catch (error) {
       lastError = error;
     }
-    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    if (attempt < RETRIES - 1) await sleep(retryDelay(response, attempt));
   }
   throw lastError;
 }
 
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function fetchJson(url) {
-  const response = await fetchWithRetry(url, {
+  const response = await fetchWithRetry(url, githubHeaders(process.env, {
     Accept: 'application/vnd.github+json', 'User-Agent': 'gmm-haproxy-vscode-corpus',
-  });
+  }));
   if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
   return response.json();
 }
 
 async function fetchText(url) {
-  const response = await fetchWithRetry(url, { 'User-Agent': 'gmm-haproxy-vscode-corpus' });
+  const response = await fetchWithRetry(url, githubHeaders(process.env, { 'User-Agent': 'gmm-haproxy-vscode-corpus' }));
   if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
   return response.text();
 }
@@ -128,7 +159,11 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { fetchWithRetry, githubHeaders, retryDelay };
