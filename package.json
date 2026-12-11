@@ -289,7 +289,7 @@
     "lint": "eslint . && node scripts/check-vscode-types.cjs",
     "lint:fix": "eslint . --fix",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating test/certificates test/ingress",
+    "test:unit": "jest test/parser test/validator test/completion test/hover test/grammar test/formatter test/symbols test/definition test/references test/highlights test/rename test/codeactions test/folding test/registry test/settings test/client test/server test/rating test/certificates test/ingress test/scripts",
     "test:integration": "node ./test/integration/runTests.js",
     "corpus:fetch": "node scripts/fetch-haproxy-corpus.cjs",
     "test:corpus": "npm run corpus:fetch && jest test/corpus --runInBand",

@@ -71,7 +71,7 @@ jobs:
           allow-no-subscriptions: true
 
       - name: Publish to Marketplace
-        run: npx @vscode/vsce publish --azure-credential --no-dependencies
+        run: npx @vscode/vsce publish --azure-credential --no-dependencies --skip-duplicate
 
       - name: Extract version from tag
         id: version
@@ -81,7 +81,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --verify-tag \
-            --title "HAProxy Config v${{ steps.version.outputs.VERSION }}" \
-            --notes-file CHANGELOG.md
+          # Idempotent: a re-run, or a release created by hand, updates it instead of failing with 422.
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" --title "HAProxy Config v${{ steps.version.outputs.VERSION }}" --notes-file CHANGELOG.md
+          else
+            gh release create "${GITHUB_REF_NAME}" --verify-tag --title "HAProxy Config v${{ steps.version.outputs.VERSION }}" --notes-file CHANGELOG.md
+          fi
