@@ -65,7 +65,7 @@ Select your HAProxy version and get real-time diagnostics tailored to it. Direct
 
 - **Errors** — unknown directives, wrong section, removed features, syntax issues
 - **Warnings** — deprecated directives with upgrade hints
-- **Cross-references** — `use_backend` pointing to an undefined backend
+- **Cross-references** — `use_backend` pointing to an undefined backend. Configs split across files (`haproxy -f conf.d/`) resolve `from`, backends and caches against the other `*.cfg` files of the workspace folder
 - **Routing logic** — catches the rule-order mistakes that HAProxy accepts silently (see below)
 
 ![Validation diagnostics demo](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/03-validation.gif)

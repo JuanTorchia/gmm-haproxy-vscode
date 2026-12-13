@@ -1,5 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { HaproxyDocument, SourceRange } from '../parser/ast';
+import { HaproxyDirective, HaproxyDocument, SourceRange } from '../parser/ast';
+import { ConfigSymbols } from './configSymbols';
 
 const MAX_DIAGNOSTICS = 100;
 
@@ -22,107 +23,88 @@ function info(range: Range, message: string): Diagnostic {
 
 // ─── Sub-functions for validateUnreferencedSymbols ───────────────────────────
 
-function checkUnreferencedBackends(doc: HaproxyDocument, out: Diagnostic[]): void {
-  const referencedBackends = new Set<string>();
-  for (const section of doc.sections) {
-    for (const dir of section.directives) {
-      const kw = dir.keyword.value.toLowerCase();
-      if (kw === 'use_backend' || kw === 'default_backend') {
-        const a = dir.args[0];
-        if (a && !a.value.startsWith('%') && !a.value.startsWith('$')) {
-          referencedBackends.add(a.value.toLowerCase());
-        }
-      }
-    }
-  }
+function checkUnreferencedBackends(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
+  if (symbols.anyBackendMayBeUsed) return;
   for (const section of doc.sections) {
     if (out.length >= MAX_DIAGNOSTICS) return;
     if (section.type === 'backend' && section.name && section.nameToken &&
-        !referencedBackends.has(section.name.toLowerCase())) {
-      // SPOE backends are referenced from an external agent config file — skip them.
-      if (section.name.toLowerCase().includes('spoe')) continue;
+        !symbols.backendRefs.has(section.name.toLowerCase())) {
       out.push(info(toRange(section.nameToken.range),
-        `Backend '${section.name}' is never referenced by use_backend or default_backend in this file.`));
+        `Backend '${section.name}' is never referenced (use_backend, default_backend, table, track or a sample fetch) ` +
+        'in this file or the other configs of the workspace.'));
     }
   }
 }
 
-function checkUnreferencedDefaults(doc: HaproxyDocument, out: Diagnostic[]): void {
-  const referencedDefaults = new Set<string>();
-  for (const section of doc.sections) {
-    if (section.from) referencedDefaults.add(section.from.value.toLowerCase());
-  }
+function checkUnreferencedDefaults(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
   for (const section of doc.sections) {
     if (out.length >= MAX_DIAGNOSTICS) return;
     if (section.type === 'defaults' && section.name && section.nameToken &&
-        !referencedDefaults.has(section.name.toLowerCase())) {
+        !symbols.defaultsRefs.has(section.name.toLowerCase())) {
       out.push(info(toRange(section.nameToken.range),
-        `Defaults profile '${section.name}' is never referenced by a 'from' clause in this file.`));
+        `Defaults profile '${section.name}' is never referenced by a 'from' clause in this file or the other configs of the workspace.`));
     }
+  }
+}
+
+function isStaticName(value: string): boolean {
+  return !value.startsWith('%') && !value.startsWith('$');
+}
+
+function checkCacheReference(kw: string, directive: HaproxyDirective, symbols: ConfigSymbols, out: Diagnostic[]): void {
+  const action = directive.args[0]?.value.toLowerCase();
+  const usesCache = (kw === 'http-request' && action === 'cache-use') ||
+    (kw === 'http-response' && action === 'cache-store');
+  const a = directive.args[1];
+  if (usesCache && a && !symbols.caches.has(a.value.toLowerCase())) {
+    out.push(warning(toRange(a.range),
+      `Cache section '${a.value}' is not defined in this file or the other configs of the workspace.`));
   }
 }
 
 // ─── Exported functions ───────────────────────────────────────────────────────
 
-export function validateUnreferencedSymbols(doc: HaproxyDocument, out: Diagnostic[]): void {
+/**
+ * Reports backends and named defaults that nothing references.
+ *
+ * @param doc - Parsed document.
+ * @param symbols - This document's symbols merged with those of the other configs loaded with it.
+ * @param out - Diagnostics to append to.
+ * @returns Nothing.
+ */
+export function validateUnreferencedSymbols(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
   if (out.length >= MAX_DIAGNOSTICS) return;
-  checkUnreferencedBackends(doc, out);
-  checkUnreferencedDefaults(doc, out);
+  checkUnreferencedBackends(doc, symbols, out);
+  checkUnreferencedDefaults(doc, symbols, out);
 }
 
-export function validateCrossReferences(doc: HaproxyDocument, out: Diagnostic[]): void {
-  const definedBackends = new Set<string>();
-  const definedDefaults = new Set<string>();
-  const definedCaches   = new Set<string>();
-
+/**
+ * Reports `from`, `use_backend`/`default_backend` and cache references to names nothing defines.
+ *
+ * @param doc - Parsed document.
+ * @param symbols - This document's symbols merged with those of the other configs loaded with it.
+ * @param out - Diagnostics to append to.
+ * @returns Nothing.
+ */
+export function validateCrossReferences(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
   for (const section of doc.sections) {
-    if ((section.type === 'backend' || section.type === 'listen') && section.name) {
-      definedBackends.add(section.name.toLowerCase());
-    }
-    if (section.type === 'defaults' && section.name) {
-      definedDefaults.add(section.name.toLowerCase());
-    }
-    if (section.type === 'cache' && section.name) {
-      definedCaches.add(section.name.toLowerCase());
-    }
-  }
-
-  for (const section of doc.sections) {
-    if (section.from && out.length < MAX_DIAGNOSTICS) {
-      if (!definedDefaults.has(section.from.value.toLowerCase())) {
-        out.push(warning(toRange(section.from.range),
-          `'${section.from.value}' is referenced via 'from' but no defaults section named '${section.from.value}' is defined in this file.`));
-      }
+    if (section.from && out.length < MAX_DIAGNOSTICS && !symbols.defaults.has(section.from.value.toLowerCase())) {
+      out.push(warning(toRange(section.from.range),
+        `'${section.from.value}' is referenced via 'from' but no defaults section named '${section.from.value}' ` +
+        'is defined in this file or the other configs of the workspace.'));
     }
 
     for (const directive of section.directives) {
       if (out.length >= MAX_DIAGNOSTICS) return;
       const kw = directive.keyword.value.toLowerCase();
-
-      if (kw === 'use_backend' || kw === 'default_backend') {
-        const a = directive.args[0];
-        if (a && !a.value.startsWith('%') && !a.value.startsWith('$') &&
-            !definedBackends.has(a.value.toLowerCase())) {
-          out.push(warning(toRange(a.range),
-            `'${a.value}' is referenced by '${kw}' but no backend or listen section named '${a.value}' is defined in this file.`));
-        }
+      const a = directive.args[0];
+      if ((kw === 'use_backend' || kw === 'default_backend') && a && isStaticName(a.value) &&
+          !symbols.backends.has(a.value.toLowerCase())) {
+        out.push(warning(toRange(a.range),
+          `'${a.value}' is referenced by '${kw}' but no backend or listen section named '${a.value}' ` +
+          'is defined in this file or the other configs of the workspace.'));
       }
-
-      if (kw === 'http-request' && directive.args[0]?.value.toLowerCase() === 'cache-use') {
-        const a = directive.args[1];
-        if (a && !definedCaches.has(a.value.toLowerCase())) {
-          out.push(warning(toRange(a.range),
-            `Cache section '${a.value}' is not defined in this file.`));
-        }
-      }
-
-      if (kw === 'http-response' && directive.args[0]?.value.toLowerCase() === 'cache-store') {
-        const a = directive.args[1];
-        if (a && !definedCaches.has(a.value.toLowerCase())) {
-          out.push(warning(toRange(a.range),
-            `Cache section '${a.value}' is not defined in this file.`));
-        }
-      }
+      checkCacheReference(kw, directive, symbols, out);
     }
   }
 }

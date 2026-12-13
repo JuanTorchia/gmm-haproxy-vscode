@@ -110,7 +110,11 @@ connection.onDidChangeConfiguration(() => {
 
 documents.onDidOpen((event) => pipeline.refresh(event.document));
 
-documents.onDidChangeContent((event) => pipeline.refresh(event.document));
+documents.onDidChangeContent((event) => {
+  pipeline.refresh(event.document);
+  // Other open configs may resolve names against this one (`-f conf.d/`).
+  documents.all().filter((doc) => doc.uri !== event.document.uri).forEach((doc) => pipeline.revalidate(doc));
+});
 
 documents.onDidClose((event) => {
   documentState.release(event.document.uri);
