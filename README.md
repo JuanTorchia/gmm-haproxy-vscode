@@ -4,8 +4,13 @@
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-haproxy-vscode?label=Installs&color=0078d4)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)
 [![Open VSX downloads](https://img.shields.io/open-vsx/dt/gmm/gmm-haproxy-vscode?label=Open%20VSX%20downloads&color=c160ef)](https://open-vsx.org/extension/gmm/gmm-haproxy-vscode)
 [![Rating](https://img.shields.io/visual-studio-marketplace/stars/gmm.gmm-haproxy-vscode?label=Rating&color=0078d4)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)
+[![Star on GitHub](https://img.shields.io/github/stars/JuanTorchia/gmm-haproxy-vscode?style=social&label=Star%20on%20GitHub)](https://github.com/JuanTorchia/gmm-haproxy-vscode)
 [![CI](https://github.com/JuanTorchia/gmm-haproxy-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanTorchia/gmm-haproxy-vscode/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Install:** [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode) · [Open VSX](https://open-vsx.org/extension/gmm/gmm-haproxy-vscode) · **[Star on GitHub](https://github.com/JuanTorchia/gmm-haproxy-vscode)**
+
+Open source on [GitHub](https://github.com/JuanTorchia/gmm-haproxy-vscode). If it helps you, a star helps others find it.
 
 **Version-aware HAProxy language support for VS Code.** Stop memorizing directive names, guessing valid options, and discovering config errors only when HAProxy refuses to start.
 
@@ -21,7 +26,7 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 - **Edit against the HAProxy version you run** — validate configs for HAProxy 2.4 through 3.5 per workspace. The keyword catalog is checked weekly against the official configuration manual of every supported branch, so new keywords such as native ACME (`acme`, `ssl-f-use`), `healthcheck` and `http-hardening` sections are known with the version that introduced them.
 - **Keep context in VS Code** — completions, hover docs, snippets, formatting, folding, quick fixes, safe backend rename, find all references, and Outline navigation reduce trips to the manual.
 
-If this extension helps you avoid HAProxy config mistakes, consider starring the repo so other operators can find it.
+How it compares to the other HAProxy extensions: see [Why this extension / How it compares](#why-this-extension--how-it-compares).
 
 ---
 
@@ -308,7 +313,7 @@ All settings are available under `File → Preferences → Settings → HAProxy`
 | `haproxy.certView.codeLens` | `true` | Show an Open in CertView CodeLens above crt and ca-file paths. |
 | `haproxy.completion.enable` | `true` | Enable or disable autocompletion. |
 | `haproxy.trace.server` | `off` | Language server trace level for debugging. Allowed: `off`, `messages`, `verbose`. |
-| `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a Marketplace rating after regular use. |
+| `haproxy.ratingPrompt.enabled` | `true` | Occasionally ask for a rating or a GitHub star after regular use. |
 <!-- settings-table:end -->
 
 **Per-workspace version** — open `.vscode/settings.json` and add:
@@ -328,10 +333,11 @@ This overrides the global setting for that workspace only, so different projects
 |---|---|
 | `HAProxy: Select Version` | Change validation version via QuickPick |
 | `HAProxy: Restart Language Server` | Restart if the server gets into a bad state |
+| `HAProxy Config: Star on GitHub / Report an Issue` | Open the repository to star it, report an issue, or ask in Discussions |
 
 ---
 
-## Why this extension?
+## Why this extension / How it compares
 
 HAProxy is one of the most widely deployed load balancers in the world. But editing its config has always been a text-editor experience — no hints, no validation, no documentation. You either memorize the manual or keep a browser tab open.
 
@@ -341,6 +347,17 @@ This extension brings the config editing experience up to the same level as edit
 - **Stay on the right version** — avoid deploying directives that don't exist in your production binary
 - **Onboard faster** — new team members get inline docs without needing to read the full manual
 - **Move faster** — snippets and completion eliminate the boilerplate
+
+Other HAProxy extensions on the VS Code Marketplace, as of December 2026 (versions and dates from each Marketplace listing and repository):
+
+| Extension | Latest release | What it provides | HAProxy versions |
+|---|---|---|---|
+| **HAProxy Config** (this extension, [`gmm.gmm-haproxy-vscode`](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode)) | 0.13.0, 2026-12-13 | Highlighting, completion, hover, version-aware validation, quick fixes, formatting, rename and references, cross-file validation of split configs, routing lint, TLS lint against Mozilla profiles, certificate checks, Kubernetes Ingress controller annotations. Also on Open VSX; a [JetBrains sibling](https://plugins.jetbrains.com/plugin/35273-haproxy-language-support) reuses the same language server. | 2.4, 2.6, 2.8, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5 |
+| [HAProxy Language Support](https://marketplace.visualstudio.com/items?itemName=Exymat.haproxy-config) ([`Exymat/haproxy-vscode`](https://github.com/Exymat/haproxy-vscode)) | 0.23.2, 2026-12-11 — actively maintained | Highlighting, completion, hover from the HAProxy manual, schema-based diagnostics, log-format support, formatting, rename, go to definition and references across workspace files, outline and folding. Also on Open VSX. | 2.6, 2.8, 3.0, 3.2, 3.4, plus HAProxy Enterprise (HAPEE) editions of those LTS branches |
+| [HAProxy](https://marketplace.visualstudio.com/items?itemName=bmarkovic.haproxy) ([`bmarkovic/vscode-haproxy-syntax`](https://github.com/bmarkovic/vscode-haproxy-syntax)) | 0.1.2, 2019-03-27 | Syntax highlighting and snippets for common blocks. The most-installed HAProxy extension; its repository points to [`haproxytech/vscode-haproxy-syntax`](https://github.com/haproxytech/vscode-haproxy-syntax), last changed in 2019. | Not version-specific |
+| [HAProxy Syntax](https://marketplace.visualstudio.com/items?itemName=lischetzke.haproxy-syntax) ([`lischetzke/vscode-haproxy`](https://github.com/lischetzke/vscode-haproxy)) | 0.1.0, 2026-10-15 | Syntax highlighting only: a pure TextMate grammar with no runtime code. | Not version-specific |
+
+If you run HAProxy Enterprise or want log-format completion, HAProxy Language Support covers that. If you only want colors, a grammar-only extension is the lightest choice. This extension focuses on validating against the exact community version you run, including the non-LTS 3.1, 3.3 and 3.5 branches, and on TLS and certificate checks.
 
 ---
 

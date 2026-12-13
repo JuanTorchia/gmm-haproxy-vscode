@@ -8,6 +8,16 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-13
+
+### Added
+- `HAProxy Config: Star on GitHub / Report an Issue` command: a quick pick that opens the repository, the issue chooser or GitHub Discussions.
+- The occasional rating prompt offers `Star on GitHub` next to `Rate`, `Later` and `Don't ask again`, with the same timing (at most twice, never in the first session, only after several days of use).
+- README: a GitHub stars badge and install links on the first screen, and a dated comparison with the other HAProxy extensions on the VS Code Marketplace.
+
+### Changed
+- The rating prompt now also appears in VS Code-based editors other than Microsoft VS Code (VSCodium, Cursor, Windsurf, …); there `Rate` opens the Open VSX reviews instead of the VS Code Marketplace. `haproxy.ratingPrompt.enabled` still turns it off.
+
 ## [0.13.0] — 2026-12-13
 
 ### Added
