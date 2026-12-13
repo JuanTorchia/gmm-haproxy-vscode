@@ -2,7 +2,7 @@
   "name": "gmm-haproxy-vscode",
   "displayName": "HAProxy Config",
   "description": "Version-aware HAProxy 2.4–3.5 support with validation, completion, navigation, safe rename, hover docs, quick fixes, snippets, and formatting.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia",
@@ -249,8 +249,8 @@
         "haproxy.ratingPrompt.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Occasionally ask for a Marketplace rating after regular use.",
-          "markdownDescription": "Occasionally ask for a VS Code Marketplace rating after regular use (at most twice, never in the first session). Only shown in Microsoft VS Code."
+          "description": "Occasionally ask for a rating or a GitHub star after regular use.",
+          "markdownDescription": "Occasionally ask for a rating (VS Code Marketplace, or Open VSX in other VS Code-based editors) or a GitHub star after regular use (at most twice, never in the first session). Opens a browser only when you pick an action."
         }
       }
     },
@@ -266,6 +266,10 @@
       {
         "command": "haproxy.openInCertView",
         "title": "HAProxy: Open Certificate in CertView"
+      },
+      {
+        "command": "haproxy.openGitHub",
+        "title": "HAProxy Config: Star on GitHub / Report an Issue"
       }
     ],
     "menus": {
