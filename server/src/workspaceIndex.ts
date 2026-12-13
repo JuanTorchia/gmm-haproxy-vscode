@@ -105,12 +105,19 @@ export class WorkspaceIndex {
     const documentPath = uriToPath(documentUri);
     const root = documentPath && workspaceRoots.find((r) => isInside(r, documentPath));
     if (!documentPath || !root) return undefined;
+    // Keyed by path: editors spell the same file URI differently (`c%3A` vs `c:`).
+    const openByPath = new Map<string, HaproxyDocument>();
+    for (const [uri, doc] of openDocuments) {
+      const file = uriToPath(uri);
+      if (file) openByPath.set(file, doc);
+    }
     const others: ConfigSymbols[] = [];
     for (const file of this.configFiles(root)) {
       if (file === documentPath) continue;
-      const uri = pathToFileURL(file).href;
-      const open = openDocuments.get(uri);
-      const symbols = open ? collectConfigSymbols(open, createFileLookup(uri, workspaceRoots)) : this.fileSymbols(file, workspaceRoots);
+      const open = openByPath.get(file);
+      const symbols = open
+        ? collectConfigSymbols(open, createFileLookup(open.uri, workspaceRoots))
+        : this.fileSymbols(file, workspaceRoots);
       if (symbols) others.push(symbols);
     }
     return mergeConfigSymbols(others);
