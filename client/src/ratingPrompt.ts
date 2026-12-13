@@ -29,7 +29,7 @@ export interface RatingPromptSession {
 }
 
 /** The user's answer to the prompt; `undefined` means the notification was dismissed. */
-export type RatingPromptAnswer = 'rate' | 'later' | 'never' | undefined;
+export type RatingPromptAnswer = 'rate' | 'star' | 'later' | 'never' | undefined;
 
 /** State before any meaningful use has been recorded. */
 export const INITIAL_RATING_PROMPT_STATE: RatingPromptState = {
@@ -87,17 +87,24 @@ export function applyAnswer(
   now: Date
 ): RatingPromptState {
   const shown = { ...state, promptCount: state.promptCount + 1 };
-  if (answer === 'rate' || answer === 'never') return { ...shown, done: true };
-  return { ...shown, snoozedUntil: now.getTime() + SNOOZE_DAYS * DAY_MS };
+  if (answer === 'later' || answer === undefined) {
+    return { ...shown, snoozedUntil: now.getTime() + SNOOZE_DAYS * DAY_MS };
+  }
+  return { ...shown, done: true };
 }
 
 /**
- * Marketplace review URL for an extension.
+ * Review URL for the marketplace the host installs extensions from: the VS Code Marketplace
+ * for Microsoft VS Code, Open VSX for other VS Code-based editors.
  * @param publisher Extension publisher ID.
  * @param name Extension name.
+ * @param appName `vscode.env.appName`.
  * @returns The URL of the extension's review section.
  */
-export function reviewUrl(publisher: string, name: string): string {
+export function reviewUrl(publisher: string, name: string, appName: string): string {
+  if (!isMicrosoftVsCode(appName)) {
+    return `https://open-vsx.org/extension/${encodeURIComponent(publisher)}/${encodeURIComponent(name)}/reviews`;
+  }
   const itemName = encodeURIComponent(`${publisher}.${name}`);
   return `https://marketplace.visualstudio.com/items?itemName=${itemName}&ssr=false#review-details`;
 }

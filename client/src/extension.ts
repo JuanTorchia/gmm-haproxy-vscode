@@ -17,6 +17,7 @@ import { restartLanguageServer, startLanguageServer } from './languageServerLife
 import { registerHaproxyDetection } from './haproxyDetectionController';
 import { createStartOnce, StartOnce, startWhenHaproxyAppears } from './lazyLanguageServer';
 import { registerRatingPrompt } from './ratingPromptController';
+import { registerGitHubCommand } from './githubCommand';
 import { filterCertViewLenses, isCertViewInstalled, OPEN_IN_CERTVIEW_COMMAND, openInCertView } from './certView';
 
 let client: LanguageClient | undefined;
@@ -124,6 +125,7 @@ function registerCommands(
   );
 
   context.subscriptions.push(commands.registerCommand(OPEN_IN_CERTVIEW_COMMAND, openInCertView));
+  context.subscriptions.push(registerGitHubCommand());
 
   context.subscriptions.push(
     commands.registerCommand('haproxy.selectVersion', async () => {

@@ -83,7 +83,7 @@ describe('shouldPrompt', () => {
     expect(shouldPrompt(dismissed, LATER_SESSION, daysAfter(44))).toBe(true);
   });
 
-  for (const answer of ['rate', 'never'] as const) {
+  for (const answer of ['rate', 'star', 'never'] as const) {
     it(`stops permanently after "${answer}"`, () => {
       const answered = applyAnswer(ELIGIBLE, answer, daysAfter(14));
       expect(shouldPrompt(answered, LATER_SESSION, daysAfter(400))).toBe(false);
@@ -99,10 +99,18 @@ describe('shouldPrompt', () => {
 });
 
 describe('reviewUrl', () => {
-  it('links to the Marketplace review section', () => {
-    expect(reviewUrl('gmm', 'gmm-haproxy-vscode')).toBe(
+  it('links Microsoft VS Code to the Marketplace review section', () => {
+    expect(reviewUrl('gmm', 'gmm-haproxy-vscode', 'Visual Studio Code')).toBe(
       'https://marketplace.visualstudio.com/items?itemName=gmm.gmm-haproxy-vscode&ssr=false#review-details'
     );
+  });
+
+  it('links other VS Code-based editors to the Open VSX reviews', () => {
+    for (const appName of ['Cursor', 'VSCodium', 'Windsurf']) {
+      expect(reviewUrl('gmm', 'gmm-haproxy-vscode', appName)).toBe(
+        'https://open-vsx.org/extension/gmm/gmm-haproxy-vscode/reviews'
+      );
+    }
   });
 });
 

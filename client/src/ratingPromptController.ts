@@ -1,9 +1,9 @@
 import { env, ExtensionContext, TextEditor, Uri, window, workspace } from 'vscode';
 import { LanguageClient, State } from 'vscode-languageclient/node';
+import { REPOSITORY_URL } from './githubLinks';
 import {
   applyAnswer,
   INITIAL_RATING_PROMPT_STATE,
-  isMicrosoftVsCode,
   RatingPromptAnswer,
   RatingPromptState,
   recordUse,
@@ -15,24 +15,24 @@ const STATE_KEY = 'haproxy.ratingPrompt';
 const ENABLED_SETTING = 'ratingPrompt.enabled';
 const HAPROXY_LANGUAGE_ID = 'haproxy';
 const RATE_ACTION = 'Rate';
+const STAR_ACTION = 'Star on GitHub';
 const LATER_ACTION = 'Later';
 const NEVER_ACTION = "Don't ask again";
 
 const ANSWERS: Readonly<Record<string, RatingPromptAnswer>> = {
   [RATE_ACTION]: 'rate',
+  [STAR_ACTION]: 'star',
   [LATER_ACTION]: 'later',
   [NEVER_ACTION]: 'never',
 };
 
 /**
  * Count days on which a HAProxy config is active while the language server runs,
- * and occasionally ask for a Marketplace rating. Only runs in Microsoft VS Code.
+ * and occasionally ask for a rating (VS Code Marketplace, or Open VSX in other editors) or a GitHub star.
  * @param context Extension context providing global state and subscriptions.
  * @param client Language client whose running state gates what counts as a use.
  */
 export function registerRatingPrompt(context: ExtensionContext, client: LanguageClient): void {
-  if (!isMicrosoftVsCode(env.appName)) return;
-
   const isFirstSession = readState(context).firstUseAt === undefined;
   let promptedThisSession = false;
 
@@ -64,8 +64,9 @@ export function registerRatingPrompt(context: ExtensionContext, client: Language
 
 async function showPrompt(context: ExtensionContext): Promise<void> {
   const selected = await window.showInformationMessage(
-    'Is HAProxy Config useful to you? A Marketplace rating helps other operators find it.',
+    'Is HAProxy Config useful to you? A rating or a GitHub star helps other operators find it.',
     RATE_ACTION,
+    STAR_ACTION,
     LATER_ACTION,
     NEVER_ACTION
   );
@@ -74,7 +75,9 @@ async function showPrompt(context: ExtensionContext): Promise<void> {
 
   if (answer === 'rate') {
     const { publisher, name } = context.extension.packageJSON as { publisher: string; name: string };
-    await env.openExternal(Uri.parse(reviewUrl(publisher, name)));
+    await env.openExternal(Uri.parse(reviewUrl(publisher, name, env.appName)));
+  } else if (answer === 'star') {
+    await env.openExternal(Uri.parse(REPOSITORY_URL));
   }
 }
 
