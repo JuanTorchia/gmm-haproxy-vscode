@@ -8,6 +8,7 @@ import { MAX_VALIDATION_LINE_COUNT, shouldSkipValidationForLineCount } from './d
 import { DocumentState } from './documentState';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup } from './fileLookup';
+import { WorkspaceIndex } from './workspaceIndex';
 import { applySuppressions } from './validation/suppression';
 import { scanKubernetesIngressYaml } from './ingress/scanner';
 import { validateKubernetesIngressYaml } from './ingress/providers';
@@ -27,6 +28,8 @@ export interface PipelineContext {
  * Publishes diagnostics through the LSP connection; owns no LSP handler registration.
  */
 export class DocumentPipeline {
+  private readonly workspaceIndex = new WorkspaceIndex();
+
   /**
    * @param connection LSP connection used to publish diagnostics and notifications.
    * @param documentState Per-document AST cache, timers and size tracking.
@@ -109,6 +112,7 @@ export class DocumentPipeline {
       files: createFileLookup(doc.uri, workspaceRoots),
       tls: settings.tls,
       certificates: settings.certificates,
+      workspace: this.workspaceIndex.symbolsFor(doc.uri, workspaceRoots, this.documentState.astCache),
     });
     const diagnostics = applySuppressions(validator.validate(ast), doc.getText());
     void this.connection.sendDiagnostics({ uri: doc.uri, diagnostics });

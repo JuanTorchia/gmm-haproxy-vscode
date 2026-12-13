@@ -8,6 +8,17 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-13
+
+### Added
+- Configs split across files (`haproxy -f /etc/haproxy/conf.d/`) are validated together: `from`, `use_backend`/`default_backend` and cache references resolve against the other `*.cfg` files of the workspace folder, with size and file-count limits. Unsaved edits in open files are taken into account.
+
+### Fixed
+- A `conf.d` layout (`00-global.cfg` with `defaults web`, `10-frontend.cfg`, `20-backends.cfg`) no longer shows false "no defaults section named 'web'" and "no backend … named 'api'" warnings, nor "never referenced" information.
+- Backends are no longer reported as never referenced when they are used by `table` (`track-sc0 … table st`, `stick on … table`), `server … track app/srv`, or sample fetches and converters such as `sc_http_req_rate(0,st)`, `table_*()`, `src_*()`, `nbsrv()`, `be_conn()`, `queue()`, `connslots()` and `srv_is_up()`, `stats scope`, `log backend@…` and reverse HTTP `bind rhttp@…`.
+- No backend is reported as never referenced when `use_backend` is dynamic (`%[…]`), since any backend may be selected.
+- SPOE agent backends are recognized from the `use-backend` line of the agent config referenced by `filter spoe … config`, whatever their name, instead of by a name containing "spoe".
+
 ## [0.12.0] — 2026-12-10
 
 ### Added

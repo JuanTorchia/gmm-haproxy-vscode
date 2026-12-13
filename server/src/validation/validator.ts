@@ -2,6 +2,7 @@ import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, HaproxyDirective } from '../parser/ast';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateUnreferencedSymbols } from './validatorCrossRef';
+import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
 import { DocumentRuleContext, FileLookup, RuleContext, ruleError } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
 import { wrongSectionRule } from './rules/sectionRule';
@@ -76,6 +77,11 @@ export interface ValidationOptions {
   readonly tls?: TlsLintSettings;
   /** Certificate inspection. Defaults to on, workspace files only, 30-day expiry warning. */
   readonly certificates?: CertificateSettings;
+  /**
+   * Symbols of the other configs HAProxy may load together with this one (`-f conf.d/`).
+   * Without it, cross-references resolve within the document only.
+   */
+  readonly workspace?: ConfigSymbols;
   /** Reference time for certificate expiry. Defaults to the current time. */
   readonly now?: Date;
 }
@@ -124,11 +130,17 @@ export class ValidationProvider {
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 
-    validateCrossReferences(doc, diagnostics);
-    validateUnreferencedSymbols(doc, diagnostics);
+    const symbols = this.crossReferenceSymbols(doc);
+    validateCrossReferences(doc, symbols, diagnostics);
+    validateUnreferencedSymbols(doc, symbols, diagnostics);
     this.runDocumentRules(doc, diagnostics);
 
     return diagnostics.slice(0, MAX_DIAGNOSTICS);
+  }
+
+  private crossReferenceSymbols(doc: HaproxyDocument): ConfigSymbols {
+    const own = collectConfigSymbols(doc, this.options.files);
+    return this.options.workspace ? mergeConfigSymbols([own, this.options.workspace]) : own;
   }
 
   private runDocumentRules(doc: HaproxyDocument, out: Diagnostic[]): void {

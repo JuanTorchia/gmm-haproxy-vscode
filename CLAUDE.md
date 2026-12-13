@@ -91,6 +91,7 @@ gmm-haproxy-vscode/
 │   │   ├── documentPipeline.ts    # parse + debounced validation + oversized gating
 │   │   ├── configPresence.ts
 │   │   ├── fileLookup.ts          # acl -f / map() existence probe; workspace-confined reads
+│   │   ├── workspaceIndex.ts      # *.cfg of the workspace folder, for cross-file references (conf.d)
 │   │   ├── parser/
 │   │   │   ├── parser.ts          # AST construction (sections, directives, mode)
 │   │   │   ├── tokenizer.ts       # comments, continuations, quoting, token ranges
@@ -98,6 +99,7 @@ gmm-haproxy-vscode/
 │   │   ├── validation/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
 │   │   │   ├── validatorCrossRef.ts
+│   │   │   ├── configSymbols.ts   # names a config defines/references (routing, tables, track, fetches, SPOE)
 │   │   │   ├── suppression.ts     # gmm-lint-disable-line / -next-line comments
 │   │   │   ├── certificates/      # cert-* diagnostics (docs/certificates.md)
 │   │   │   ├── tls/               # TLS lint vs Mozilla profiles (docs/tls-lint.md)
@@ -624,7 +626,8 @@ if a rule ships with a different severity than documented here, one of the two i
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | HAPEE `update` line: missing `id`/`url` or a keyword without its value | Error | `rules/updateRule.ts` |
 | HAPEE `update` line: undocumented keyword, mutually exclusive keywords | Warning | `rules/updateRule.ts` |
-| `use_backend` / `default_backend` references an undefined name | Warning | `validatorCrossRef.ts` |
+| `use_backend` / `default_backend` / `from` / cache references an undefined name | Warning | `validatorCrossRef.ts` |
+| Backend or named `defaults` never referenced (routing, `table`, `track`, fetches, SPOE agent config) | Information | `validatorCrossRef.ts` |
 | Selected HAProxy version has reached end of life | Warning | `validator.ts` |
 | Rule written after a rule HAProxy evaluates later (`http-request` below `redirect`/`use_backend`, …) | Warning | `rules/ruleOrderRule.ts` |
 | `use_backend` after an unconditional static `use_backend` | Warning | `rules/unreachableBackendRule.ts` |
@@ -634,6 +637,11 @@ if a rule ships with a different severity than documented here, one of the two i
 | `acl -f` / `map()` file not found next to the config or in the workspace | Information | `rules/missingFileRule.ts` |
 | Referenced certificate expired / expiring, key mismatch (Error), encrypted key, crt-list SNI outside SANs, chain order / incomplete (`cert-*` rule IDs) | Error / Warning / Information | `certificates/certificateLint.ts`, see `docs/certificates.md` |
 | TLS lint vs Mozilla profile (`tls-*` rule IDs: weak protocol/cipher/dhparam = Warning, the rest Information) | Warning / Information | `tls/*.ts`, see `docs/tls-lint.md` |
+
+Cross-references resolve against every `*.cfg` of the workspace folder holding the document (`workspaceIndex.ts`:
+depth, file-count and size ceilings, open documents preferred over disk), because HAProxy loads split configs
+together (`haproxy -f conf.d/`). A dynamic `use_backend %[...]` or an unreadable SPOE config means any backend may be
+in use, so no backend is reported as unreferenced.
 
 The TLS lint is gated by `haproxy.tls.lint.enable` / `haproxy.tls.lint.disabledRules` and checks against
 `haproxy.tls.profile`. Its rule IDs, settings, suppression comments and messages are a contract shared with
