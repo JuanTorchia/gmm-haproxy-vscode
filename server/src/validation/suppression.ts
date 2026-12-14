@@ -1,4 +1,5 @@
 import { Diagnostic } from 'vscode-languageserver/node';
+import { scanLine } from '../parser/tokenizer';
 
 /** Longest comment text read: the marker plus a bounded list of IDs. */
 const MAX_COMMENT_LENGTH = 600;
@@ -19,8 +20,9 @@ function addSuppression(target: Suppressions, line: number, ids: readonly string
 
 /** Finds the suppression comment on a line; the `#` may follow code or start the line. */
 function parseComment(line: string): { kind: string; ids: string[] } | undefined {
-  const start = line.search(/#\s{0,8}gmm-lint-disable-/);
-  if (start === -1) return undefined;
+  if (!line.includes('gmm-lint-disable-')) return undefined;
+  const start = scanLine(line).commentStart;
+  if (start === undefined) return undefined;
   const comment = line.slice(start, start + MAX_COMMENT_LENGTH);
   const match = DIRECTIVE.exec(comment);
   if (!match?.[1]) return undefined;

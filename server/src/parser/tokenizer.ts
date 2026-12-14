@@ -1,105 +1,107 @@
 import { SourceRange, Token } from './ast';
 
-/** Physical source segment that contributes tokens to one logical continued directive. */
-export interface LogicalLineSegment {
-  readonly text: string;
-  readonly lineIndex: number;
-  readonly startOffset: number;
-  readonly rawLine: string;
+interface LogicalLine {
+  readonly tokens: Token[];
+  readonly endLineIndex: number;
+  readonly endCharacter: number;
 }
 
-/** One logical line: its physical segments and the index of the last physical line consumed. */
-export interface LogicalLine {
-  readonly segments: readonly LogicalLineSegment[];
-  readonly endLineIndex: number;
+interface LineBoundary {
+  readonly endCharacter: number;
+  readonly continued: boolean;
+  readonly commentStart?: number;
 }
 
 /**
- * Read the logical line starting at `lineIndex`, joining trailing-backslash continuations.
- *
+ * Join only physical lines ending in an unquoted, unescaped continuation marker.
  * @param lines Physical source lines.
  * @param lineIndex Index of the first physical line to read.
- * @returns The logical line, or undefined when the line is blank or comment-only.
+ * @returns The logical line, or undefined for a blank or comment-only line.
  */
 export function readLogicalLine(lines: readonly string[], lineIndex: number): LogicalLine | undefined {
-  const rawLine = lines[lineIndex] ?? '';
-  const line = stripComment(rawLine);
-  const trimmed = line.trim();
-  if (trimmed === '') return undefined;
-
-  const segments: LogicalLineSegment[] = [
-    {
-      text: trimContinuationMarker(trimmed),
-      lineIndex,
-      startOffset: line.length - line.trimStart().length,
-      rawLine,
-    },
-  ];
+  const tokens: Token[] = [];
   let endLineIndex = lineIndex;
-  let continuedLine = trimmed;
-  while (continuedLine.endsWith('\\') && endLineIndex + 1 < lines.length) {
+  let boundary = scanLine(lines[endLineIndex] ?? '', tokens, endLineIndex);
+  if (!tokens.length && !boundary.continued) return undefined;
+  while (boundary.continued && endLineIndex + 1 < lines.length) {
     endLineIndex++;
-    const nextRaw = lines[endLineIndex] ?? '';
-    const nextLine = stripComment(nextRaw);
-    const nextTrimmed = nextLine.trim();
-    segments.push({
-      text: trimContinuationMarker(nextTrimmed),
-      lineIndex: endLineIndex,
-      startOffset: nextLine.length - nextLine.trimStart().length,
-      rawLine: nextRaw,
-    });
-    continuedLine = nextTrimmed;
+    boundary = scanLine(lines[endLineIndex] ?? '', tokens, endLineIndex);
   }
-
-  return { segments, endLineIndex };
+  return { tokens, endLineIndex, endCharacter: boundary.endCharacter };
 }
 
 /**
- * Split logical line segments into whitespace-separated tokens, honouring quotes and escapes.
- *
- * @param segments Segments of one logical line.
- * @returns Tokens with their unquoted values and source ranges.
+ * Find source boundaries before trimming. Only a bare final backslash continues a
+ * line. An escaped space at the end of a word belongs to its source range.
+ * @param line Physical source without a newline.
+ * @param tokens Optional destination for decoded words.
+ * @param lineIndex Zero-based physical line number.
+ * @returns The end of significant text, continuation status and any comment offset.
  */
-export function tokenizeSegments(segments: readonly LogicalLineSegment[]): Token[] {
-  const tokens: Token[] = [];
+export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineBoundary {
+  let i = 0;
+  let endCharacter = 0;
+  while (i < line.length) {
+    if (/\s/.test(line[i] ?? '')) {
+      i++;
+      continue;
+    }
+    if (line[i] === '#') {
+      return { endCharacter: line.trimEnd().length, continued: false, commentStart: i };
+    }
+    if (line[i] === '\\' && i === line.length - 1) {
+      return { endCharacter: line.length, continued: true };
+    }
 
-  for (const segment of segments) {
-    const line = segment.text;
-    let i = 0;
+    const start = i;
+    const word = readWord(line, start);
+    i = word.end;
+    endCharacter = i;
+    tokens?.push({ value: word.value, range: makeRange(lineIndex, start, lineIndex, i) });
+  }
+  return { endCharacter, continued: false };
+}
 
-    while (i < line.length) {
-      while (i < line.length && /\s/.test(line[i] ?? '')) i++;
-      if (i >= line.length) break;
+function readWord(line: string, start: number): { value: string; end: number } {
+  let quote = '';
+  let value = '';
+  let i = start;
+  while (i < line.length) {
+    const ch = line[i] ?? '';
+    if (!quote && (ch === '#' || /\s/.test(ch))) break;
+    if (!quote && ch === '\\' && i === line.length - 1) break;
 
-      const start = i + segment.startOffset;
-      let value = '';
+    if (ch === quote) {
+      quote = '';
+    } else if (!quote && (ch === '"' || ch === "'")) {
+      quote = ch;
+    } else if (ch === '\\' && quote !== "'") {
+      const escape = readEscape(line, i);
+      value += escape.value;
+      i += escape.length;
+      continue;
+    } else {
+      value += ch;
+    }
+    i++;
+  }
+  return { value, end: i };
+}
 
-      if (line[i] === '"' || line[i] === "'") {
-        const quoteChar = line[i];
-        i++;
-        while (i < line.length && line[i] !== quoteChar) {
-          if (line[i] === '\\') i++;
-          value += line[i] ?? '';
-          i++;
-        }
-        i++; // closing quote
-      } else {
-        while (i < line.length && !/\s/.test(line[i] ?? '')) {
-          value += line[i] ?? '';
-          i++;
-        }
-      }
-
-      if (value !== '') {
-        tokens.push({
-          value,
-          range: makeRange(segment.lineIndex, start, segment.lineIndex, i + segment.startOffset),
-        });
-      }
+// Unknown escapes such as regular expression back-references retain the slash.
+function readEscape(line: string, offset: number): { value: string; length: number } {
+  const next = line[offset + 1];
+  if (next === 'x') {
+    const hex = line.slice(offset + 2, offset + 4);
+    if (/^[0-9a-f]{2}$/i.test(hex)) {
+      return { value: String.fromCharCode(parseInt(hex, 16)), length: 4 };
     }
   }
-
-  return tokens;
+  if (next === 'n') return { value: '\n', length: 2 };
+  if (next === 't') return { value: '\t', length: 2 };
+  if (next === 'r') return { value: '\r', length: 2 };
+  if (next && ' \t\\#\'"$'.includes(next)) return { value: next, length: 2 };
+  return { value: '\\', length: 1 };
 }
 
 /**
@@ -118,25 +120,4 @@ export function makeRange(
   endCharacter: number
 ): SourceRange {
   return { startLine, startCharacter, endLine, endCharacter };
-}
-
-function trimContinuationMarker(line: string): string {
-  return line.endsWith('\\') ? line.slice(0, -1).trimEnd() : line;
-}
-
-function stripComment(line: string): string {
-  let inQuote = false;
-  let quoteChar = '';
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (!ch) continue;
-    if (inQuote) {
-      if (ch === '\\') { i++; continue; }
-      if (ch === quoteChar) inQuote = false;
-    } else {
-      if (ch === '"' || ch === "'") { inQuote = true; quoteChar = ch; }
-      else if (ch === '#') return line.slice(0, i);
-    }
-  }
-  return line;
 }

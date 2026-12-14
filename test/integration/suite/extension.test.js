@@ -100,6 +100,20 @@ suite('Language features on basic.cfg', () => {
   });
 });
 
+suite('Escaped arguments', () => {
+  test('navigates to the backend name immediately after an escaped hash', async () => {
+    const doc = await openHaproxyDocument(path.join(path.dirname(FIXTURE_PATH), 'haproxy-escaping.cfg'));
+    const definitions = await vscode.commands.executeCommand(
+      'vscode.executeDefinitionProvider', doc.uri, new vscode.Position(1, 20)
+    );
+    assert.strictEqual(definitions?.length, 1);
+    const target = definitions[0];
+    assert.strictEqual(target.uri.toString(), doc.uri.toString());
+    assert.ok(target.range.isEqual(new vscode.Range(3, 8, 3, 9)));
+    assert.strictEqual(doc.getText(target.range), 'b');
+  });
+});
+
 suite('Content detection', () => {
   test('a non-HAProxy .conf keeps its language and gets no HAProxy diagnostics', async () => {
     const uri = vscode.Uri.file(path.resolve(__dirname, '../../../test/fixtures/nginx-site.conf'));

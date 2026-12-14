@@ -1,10 +1,10 @@
-import { readLogicalLine, tokenizeSegments } from '../../server/src/parser/tokenizer';
+import { readLogicalLine } from '../../server/src/parser/tokenizer';
 
 function tokenize(lines: string[], lineIndex = 0): { values: string[]; endLineIndex: number } {
   const logical = readLogicalLine(lines, lineIndex);
   if (!logical) throw new Error('expected a logical line');
   return {
-    values: tokenizeSegments(logical.segments).map((t) => t.value),
+    values: logical.tokens.map((t) => t.value),
     endLineIndex: logical.endLineIndex,
   };
 }
@@ -31,7 +31,7 @@ describe('tokenizer', () => {
 
   it('computes token ranges against the physical line', () => {
     const logical = readLogicalLine(['frontend fe', '    bind \\', '      *:80'], 1);
-    const tokens = tokenizeSegments(logical?.segments ?? []);
+    const tokens = logical?.tokens ?? [];
     expect(tokens.map((t) => t.range)).toEqual([
       { startLine: 1, startCharacter: 4, endLine: 1, endCharacter: 8 },
       { startLine: 2, startCharacter: 6, endLine: 2, endCharacter: 10 },

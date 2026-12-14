@@ -1,3 +1,4 @@
+import { it } from '@jest/globals';
 import { FormattingProvider } from '../../server/src/formatting/formatter';
 import { TextDocument } from '../__mocks__/vscode-languageserver-textdocument';
 
@@ -13,6 +14,20 @@ function format(text: string): string | null {
 }
 
 describe('FormattingProvider', () => {
+  it.each([
+    ['foo\\   ', 'foo\\ '],
+    ['foo\\\t  ', 'foo\\\t'],
+    ['foo\\\\  ', 'foo\\\\'],
+    ['foo\\\\\\  ', 'foo\\\\\\ '],
+    ['foo # comment\\  ', 'foo # comment\\'],
+    ['"foo  "   ', '"foo  "'],
+    ["'unfinished  ", "'unfinished  "],
+  ])('trims only unprotected whitespace in %j and stays idempotent', (input, output) => {
+    const expected = 'frontend f\n    log-format ' + output + '\nbackend b\n';
+    expect(format('frontend f\nlog-format ' + input + '\nbackend b')).toBe(expected);
+    expect(format(expected)).toBeNull();
+  });
+
   describe('already-formatted input', () => {
     it('returns no edits when input is already correct', () => {
       const text = 'backend web\n    balance roundrobin\n';

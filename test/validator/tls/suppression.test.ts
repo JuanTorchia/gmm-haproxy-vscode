@@ -36,6 +36,15 @@ describe('suppression comments', () => {
     expect(applySuppressions([diag(3, 'tls-weak-dhparam'), diag(3), diag(5), diag(0)], text)).toEqual([diag(0)]);
   });
 
+  it('ignores quoted and escaped hashes before a real suppression comment', () => {
+    const input = [
+      'log-format "\\# gmm-lint-disable-line all "',
+      'log-format foo\\# gmm-lint-disable-line',
+      'log-format "# gmm-lint-disable-line wrong " # gmm-lint-disable-line right',
+    ].join('\n');
+    expect(collectSuppressions(input)).toEqual(new Map([[2, new Set(['right'])]]));
+  });
+
   it('leaves documents without comments untouched', () => {
     expect(applySuppressions([diag(1, 'x')], 'global\n    maxconn 1')).toEqual([diag(1, 'x')]);
   });
