@@ -72,17 +72,19 @@ describe('certificateLint', () => {
   });
 
   it('stays silent for files outside the workspace unless allowed', () => {
-    const outside = path.join(CERTS, 'site.pem');
+    // HAProxy strong quotes keep native Windows separators such as \t in \test literal.
+    const expired = bind(`crt '${path.join(CERTS, 'expired.pem')}'`);
+    const outside = bind(`crt '${path.join(CERTS, 'site.pem')}'`);
     const other = path.resolve(CERTS, '..', 'mozilla');
-    expect(lint(bind(`crt ${path.join(CERTS, 'expired.pem')}`), {}, NOW, [other])).toEqual([]);
-    expect(codes(lint(bind(`crt ${path.join(CERTS, 'expired.pem')}`), { allowOutsideWorkspace: true }, NOW, [other]))).toEqual(['cert-expired']);
-    expect(lint(bind(`crt ${outside}`), { allowOutsideWorkspace: true }, NOW, [other])).toEqual([]);
+    expect(lint(expired, {}, NOW, [other])).toEqual([]);
+    expect(codes(lint(expired, { allowOutsideWorkspace: true }, NOW, [other]))).toEqual(['cert-expired']);
+    expect(lint(outside, { allowOutsideWorkspace: true }, NOW, [other])).toEqual([]);
   });
 
   it('reports nothing when disabled, for missing files, directories and environment paths', () => {
     expect(lint(bind('crt expired.pem'), { diagnostics: false })).toEqual([]);
     expect(lint(bind('crt missing.pem'))).toEqual([]);
-    expect(lint(bind(`crt ${CERTS}`))).toEqual([]);
+    expect(lint(bind(`crt '${CERTS}'`))).toEqual([]);
     expect(lint(bind('crt "${CERT_DIR}/expired.pem"'))).toEqual([]);
   });
 

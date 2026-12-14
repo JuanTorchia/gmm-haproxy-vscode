@@ -53,6 +53,12 @@ describe('HAProxy 3.5 §2.2 quoting and escaping', () => {
     ]);
   });
 
+  it('keeps native Windows separators literal in a strong-quoted certificate path', () => {
+    const path = String.raw`C:\test configs\new\site.pem`;
+    const doc = parser.parse(`frontend f\n    bind :443 ssl crt '${path}'`, uri);
+    expect(doc.sections[0]?.directives[0]?.args[3]?.value).toBe(path);
+  });
+
   it('keeps unfinished quote ranges within the physical line', () => {
     const line = prefix + '"a b  ';
     const doc = parser.parse('frontend f\n' + line, uri);
