@@ -5,10 +5,9 @@ import {
   SectionType,
   SourceRange,
   Token,
-  DirectiveArg,
   ParseError,
 } from './ast';
-import { LogicalLineSegment, makeRange, readLogicalLine, tokenizeSegments } from './tokenizer';
+import { makeRange, readLogicalLine } from './tokenizer';
 
 const SECTION_KEYWORDS = new Set<string>([
   'global', 'defaults', 'frontend', 'backend', 'listen',
@@ -40,12 +39,9 @@ export class HaproxyParser {
       if (!logicalLine) continue;
 
       const startLineIndex = lineIndex;
-      const { segments } = logicalLine;
-      const rawLine = segments[0]?.rawLine ?? '';
+      const { tokens, endCharacter } = logicalLine;
+      const rawLine = lines[lineIndex] ?? '';
       lineIndex = logicalLine.endLineIndex;
-
-      const tokens = tokenizeSegments(segments);
-      if (tokens.length === 0) continue;
 
       const firstToken = tokens[0];
       if (!firstToken) continue;
@@ -75,8 +71,12 @@ export class HaproxyParser {
           makeRange(startLineIndex, 0, startLineIndex, rawLine.length)
         );
       } else if (currentSection) {
-        const directive = buildDirective(tokens, segments);
-        currentSection.addDirective(directive);
+        currentSection.addDirective({
+          keyword: firstToken,
+          args: tokens.slice(1),
+          range: makeRange(startLineIndex, 0, lineIndex, endCharacter),
+          raw: rawLine,
+        });
       } else {
         parseErrors.push({
           message: `Directive '${firstToken.value}' appears outside of any section.`,
@@ -177,29 +177,4 @@ function resolveMode(
 
   const key = section.inheritedFrom ? section.inheritedFrom.value.toLowerCase() : '';
   return defaultsModesByName.get(key);
-}
-
-function buildDirective(
-  tokens: Token[],
-  segments: readonly LogicalLineSegment[]
-): HaproxyDirective {
-  const firstSegment = segments[0];
-  const lastSegment = segments[segments.length - 1];
-  const startLine = firstSegment?.lineIndex ?? 0;
-  const endLine = lastSegment?.lineIndex ?? startLine;
-  const endChar = lastSegment?.rawLine.trimEnd().length ?? 0;
-  const [keywordToken, ...argTokens] = tokens;
-  const keyword = keywordToken ?? { value: '', range: makeRange(startLine, 0, startLine, 0) };
-
-  const args: DirectiveArg[] = argTokens.map((t) => ({
-    value: t.value,
-    range: t.range,
-  }));
-
-  return {
-    keyword,
-    args,
-    range: makeRange(startLine, 0, endLine, endChar),
-    raw: firstSegment?.rawLine ?? '',
-  };
 }

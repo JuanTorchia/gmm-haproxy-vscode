@@ -216,6 +216,10 @@ Start typing a section name and get a fully-formed boilerplate with tabstops. No
 ### Document Formatting
 One keypress (`Shift+Alt+F`) normalizes your entire config: section headers at column 0, directives indented consistently, blank lines cleaned up — without touching your comments or string values.
 
+The parser follows HAProxy's [quoting and escaping rules](https://docs.haproxy.org/3.5/configuration.html#2.2).
+For example, `log-format foo\#bar` keeps the hash in the value, and `log-format "one "'two'` passes
+one argument. Format Document keeps a trailing space or tab protected by a backslash.
+
 ---
 
 ## Try the examples

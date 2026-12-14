@@ -1,5 +1,6 @@
 import { TextEdit, FormattingOptions, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
+import { scanLine } from '../parser/tokenizer';
 
 const SECTION_KEYWORDS = new Set([
   'global', 'defaults', 'frontend', 'backend', 'listen',
@@ -33,7 +34,9 @@ export class FormattingProvider {
     let consecutiveBlanks = 0;
 
     for (const rawLine of lines) {
-      const trimmed = rawLine.trim();
+      const trimmed = rawLine.trimEnd().length === rawLine.length
+        ? rawLine.trimStart()
+        : rawLine.slice(0, scanLine(rawLine).endCharacter).trimStart();
 
       if (trimmed === '') {
         consecutiveBlanks++;
