@@ -8,6 +8,8 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.14.1] — 2026-12-14
+
 ### Fixed
 - Escaped hashes and literal backslashes in `log-format` no longer hide the next backend from Outline and Go to Definition. Adjacent quoted and unquoted fragments now form a single argument with its original source range.
 - Format Document preserves escaped trailing spaces and tabs. Quoted or escaped hashes in values no longer start lint suppression comments.
