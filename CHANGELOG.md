@@ -8,6 +8,12 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.14.2] — 2026-12-16
+
+### Fixed
+- Prefixed and mixed-quote dynamic backend and server names (such as `use_backend be_%[req.hdr(host),lower]`, `use_backend be_"${APP_ENV}"`, `default_backend be_"${APP_ENV}"`, and `use-server srv_%[var(txn.slot)]`) no longer trigger false undefined-reference diagnostics or offer invalid symbol renames.
+- Dynamic `table` and cross-backend `track` targets (such as `table st_"${APP_ENV}"` and `track app_"${APP_ENV}"/s1`) are treated as dynamic backend references so defined backends are not falsely flagged as never referenced.
+
 ## [0.14.1] — 2026-12-14
 
 ### Fixed
