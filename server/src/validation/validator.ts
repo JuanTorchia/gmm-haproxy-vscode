@@ -1,5 +1,6 @@
 import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, HaproxyDirective } from '../parser/ast';
+import { isDynamicName } from '../shared/dynamicName';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateUnreferencedSymbols } from './validatorCrossRef';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
@@ -172,7 +173,7 @@ export class ValidationProvider {
         if (out.length >= MAX_DIAGNOSTICS) break;
         if (dir.keyword.value.toLowerCase() !== 'use-server') continue;
         const a = dir.args[0];
-        if (a && !definedServers.has(a.value.toLowerCase())) {
+        if (a && !isDynamicName(a.value) && !definedServers.has(a.value.toLowerCase())) {
           out.push(ruleError(a.range,
             `'${a.value}' is referenced by 'use-server' but no server named '${a.value}' is defined in this section.`));
         }

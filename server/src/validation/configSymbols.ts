@@ -1,4 +1,5 @@
 import { DirectiveArg, HaproxyDirective, HaproxyDocument, HaproxySection } from '../parser/ast';
+import { isDynamicName } from '../shared/dynamicName';
 import { FileLookup } from './rules/shared';
 
 /** Names a config defines and references, for cross-reference checks within and across files. */
@@ -44,10 +45,6 @@ function proxyPart(value: string): string {
   return value.split('/')[0]?.trim().toLowerCase() ?? '';
 }
 
-function isDynamic(value: string): boolean {
-  return value.includes('%[') || value.startsWith('%') || value.includes('$');
-}
-
 interface Collector {
   readonly backendRefs: Set<string>;
   readonly defaultsRefs: Set<string>;
@@ -80,7 +77,7 @@ function collectDirectiveRefs(directive: HaproxyDirective, files: FileLookup | u
   const kw = directive.keyword.value.toLowerCase();
   const { args } = directive;
   if (ROUTING_KEYWORDS.has(kw) && args[0]) {
-    if (isDynamic(args[0].value)) out.anyBackendMayBeUsed = true;
+    if (isDynamicName(args[0].value)) out.anyBackendMayBeUsed = true;
     else out.backendRefs.add(args[0].value.toLowerCase());
   }
   if (kw === 'filter') collectSpoeRefs(directive, files, out);
@@ -88,7 +85,14 @@ function collectDirectiveRefs(directive: HaproxyDirective, files: FileLookup | u
   args.forEach((arg, i) => {
     const value = arg.value.toLowerCase();
     const next = args[i + 1];
-    if ((value === 'table' || value === 'track') && next) out.backendRefs.add(proxyPart(next.value));
+    if (value === 'table' && next) {
+      if (isDynamicName(next.value)) out.anyBackendMayBeUsed = true;
+      else out.backendRefs.add(proxyPart(next.value));
+    } else if (value === 'track' && next) {
+      const proxy = proxyPart(next.value);
+      if (next.value.includes('/') && isDynamicName(proxy)) out.anyBackendMayBeUsed = true;
+      else if (!isDynamicName(proxy)) out.backendRefs.add(proxy);
+    }
     const prefix = PROXY_ADDRESS_PREFIXES.find((p) => value.startsWith(p));
     if (prefix) out.backendRefs.add(proxyPart(value.slice(prefix.length)));
     collectFunctionRefs(arg, out.backendRefs);

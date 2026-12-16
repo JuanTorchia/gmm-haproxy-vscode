@@ -1,5 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, HaproxyDocument, SourceRange } from '../parser/ast';
+import { isDynamicName } from '../shared/dynamicName';
 import { ConfigSymbols } from './configSymbols';
 
 const MAX_DIAGNOSTICS = 100;
@@ -45,10 +46,6 @@ function checkUnreferencedDefaults(doc: HaproxyDocument, symbols: ConfigSymbols,
         `Defaults profile '${section.name}' is never referenced by a 'from' clause in this file or the other configs of the workspace.`));
     }
   }
-}
-
-function isStaticName(value: string): boolean {
-  return !value.startsWith('%') && !value.startsWith('$');
 }
 
 function checkCacheReference(kw: string, directive: HaproxyDirective, symbols: ConfigSymbols, out: Diagnostic[]): void {
@@ -98,7 +95,7 @@ export function validateCrossReferences(doc: HaproxyDocument, symbols: ConfigSym
       if (out.length >= MAX_DIAGNOSTICS) return;
       const kw = directive.keyword.value.toLowerCase();
       const a = directive.args[0];
-      if ((kw === 'use_backend' || kw === 'default_backend') && a && isStaticName(a.value) &&
+      if ((kw === 'use_backend' || kw === 'default_backend') && a && !isDynamicName(a.value) &&
           !symbols.backends.has(a.value.toLowerCase())) {
         out.push(warning(toRange(a.range),
           `'${a.value}' is referenced by '${kw}' but no backend or listen section named '${a.value}' ` +

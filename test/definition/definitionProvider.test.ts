@@ -77,6 +77,11 @@ describe('DefinitionProvider', () => {
       const loc = getDefinition(text, 1, 20);
       expect(loc).toBeNull();
     });
+
+    it('returns null for prefixed log-format and env-var expressions', () => {
+      expect(getDefinition('frontend http\n    use_backend be_%[req.hdr(host),lower]\n', 1, 20)).toBeNull();
+      expect(getDefinition('frontend http\n    use_backend be_"${APP_ENV}"\n', 1, 20)).toBeNull();
+    });
   });
 
   describe('case-insensitive matching', () => {

@@ -263,6 +263,13 @@ describe('RenameProvider', () => {
       const text = 'frontend http\n    use_backend %[req.hdr(host)]\n';
       expect(rename(text, 1, 20, 'x')).toBeNull();
     });
+
+    it('does not resolve prefixed dynamic backend or server expressions', () => {
+      expect(rename('frontend http\n    use_backend be_%[req.hdr(host),lower]\n', 1, 20, 'x')).toBeNull();
+      expect(rename('frontend http\n    use_backend be_"${APP_ENV}"\n', 1, 20, 'x')).toBeNull();
+      expect(rename('backend app\n    use-server srv_%[var(txn.slot)] if TRUE\n', 1, 20, 'x')).toBeNull();
+      expect(rename('backend app\n    use-server srv_"${SLOT}" if TRUE\n', 1, 20, 'x')).toBeNull();
+    });
   });
 
   describe('prepareRename', () => {

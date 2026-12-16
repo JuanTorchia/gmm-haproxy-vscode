@@ -1,5 +1,6 @@
 import { Position } from 'vscode-languageserver/node';
 import { HaproxyDocument, SourceRange, HaproxyDirective, DirectiveArg } from '../parser/ast';
+import { isDynamicName } from './dynamicName';
 
 export type SymbolKind =
   | 'backend'    // backend/listen section name  ↔  use_backend / default_backend
@@ -57,7 +58,7 @@ export function resolveSymbolAtPosition(doc: HaproxyDocument, pos: Position): Re
       // use_backend / default_backend <name>
       if (BACKEND_REF_KWS.has(kw)) {
         const a = dir.args[0];
-        if (a && !isDynamic(a.value) && contains(a.range, pos)) return { name: a.value, kind: 'backend' };
+        if (a && !isDynamicName(a.value) && contains(a.range, pos)) return { name: a.value, kind: 'backend' };
       }
 
       // acl <name> <criterion>  →  definition
@@ -73,7 +74,7 @@ export function resolveSymbolAtPosition(doc: HaproxyDocument, pos: Position): Re
       // use-server <name>
       if (kw === 'use-server') {
         const a = dir.args[0];
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'server', scopeHeaderLine: hdrLine };
+        if (a && !isDynamicName(a.value) && contains(a.range, pos)) return { name: a.value, kind: 'server', scopeHeaderLine: hdrLine };
       }
 
       // server / server-template <name>
@@ -172,7 +173,7 @@ function scopedOccurrences(
       if (SERVER_KWS.has(kw) && dir.args[0]?.value.toLowerCase() === name) {
         out.push({ range: dir.args[0].range, isDefinition: true });
       }
-      if (kw === 'use-server' && dir.args[0]?.value.toLowerCase() === name) {
+      if (kw === 'use-server' && dir.args[0] && !isDynamicName(dir.args[0].value) && dir.args[0].value.toLowerCase() === name) {
         out.push({ range: dir.args[0].range, isDefinition: false });
       }
     }
@@ -189,7 +190,7 @@ function directiveOccurrences(
 
   if (kind === 'backend' && BACKEND_REF_KWS.has(kw)) {
     const a = dir.args[0];
-    if (a && !isDynamic(a.value) && a.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
+    if (a && !isDynamicName(a.value) && a.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
     return;
   }
 
@@ -286,10 +287,6 @@ function rangeNoNeg(arg: DirectiveArg): SourceRange {
 
 function isAclName(value: string): boolean {
   return value !== '||' && /^[\w][\w\-.]*$/.test(value);
-}
-
-function isDynamic(value: string): boolean {
-  return value.startsWith('%') || value.startsWith('$');
 }
 
 function contains(range: SourceRange, pos: Position): boolean {

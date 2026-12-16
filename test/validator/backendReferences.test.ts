@@ -2,15 +2,24 @@ import { HaproxyParser } from '../../server/src/parser/parser';
 import { ValidationProvider } from '../../server/src/validation/validator';
 import { VersionRegistry } from '../../server/src/registry/versionRegistry';
 import { FileLookup } from '../../server/src/validation/rules/shared';
-import { Diagnostic } from '../__mocks__/vscode-languageserver';
+import { Diagnostic, DiagnosticSeverity } from '../__mocks__/vscode-languageserver';
 
 const parser = new HaproxyParser();
 const registry = new VersionRegistry();
 
-function neverReferenced(lines: string[], files?: FileLookup): string[] {
+function validateLines(lines: string[], version = '3.2', files?: FileLookup): Diagnostic[] {
   const doc = parser.parse(lines.join('\n'), 'file:///etc/haproxy/haproxy.cfg');
-  const diags = new ValidationProvider(registry, '3.2', { files }).validate(doc) as Diagnostic[];
-  return diags.filter((d) => d.message.includes('is never referenced')).map((d) => d.message);
+  return new ValidationProvider(registry, version, { files }).validate(doc) as Diagnostic[];
+}
+
+function neverReferenced(lines: string[], files?: FileLookup): string[] {
+  return validateLines(lines, '3.2', files)
+    .filter((d) => d.message.includes('is never referenced'))
+    .map((d) => d.message);
+}
+
+function undefinedRefs(lines: string[], version = '3.2'): Diagnostic[] {
+  return validateLines(lines, version).filter((d) => d.message.includes('is referenced by'));
 }
 
 const PREAMBLE = [
@@ -157,5 +166,132 @@ describe('unreferenced backends', () => {
     it('reports no backend when the agent config cannot be read', () => {
       expect(neverReferenced(config, lookup(undefined))).toEqual([]);
     });
+  });
+
+  describe('dynamic table and track targets', () => {
+    it('treats a dynamic table name as possibly referencing any backend', () => {
+      expect(neverReferenced([
+        ...PREAMBLE,
+        'frontend fe',
+        '    bind :80',
+        '    http-request track-sc0 src table st_"${APP_ENV}"',
+        '    default_backend app',
+        'backend st_prod',
+        '    stick-table type ip size 1m expire 10s store http_req_rate(10s)',
+        'backend app',
+        '    server s1 10.0.0.1:80',
+      ])).toEqual([]);
+    });
+
+    it('treats a dynamic cross-backend track target as possibly referencing any backend', () => {
+      expect(neverReferenced([
+        ...PREAMBLE,
+        'frontend fe',
+        '    bind :80',
+        '    default_backend app',
+        'backend app_prod',
+        '    server p1 10.0.0.1:80 check',
+        'backend app',
+        '    server a1 10.0.0.2:80 track app_"${APP_ENV}"/p1',
+      ])).toEqual([]);
+    });
+
+    it('does not treat a local server track variable without a proxy prefix as referencing all backends', () => {
+      expect(neverReferenced([
+        ...PREAMBLE,
+        'frontend fe',
+        '    bind :80',
+        '    default_backend app',
+        'backend app',
+        '    server s1 10.0.0.1:80 check',
+        '    server s2 10.0.0.2:80 track "${PRIMARY_SRV}"',
+        'backend orphan',
+        '    server o1 10.0.0.3:80',
+      ])).toEqual([expect.stringContaining("'orphan'")]);
+    });
+  });
+});
+
+describe('dynamic target cross-reference validation', () => {
+  for (const version of ['3.2', '3.5']) {
+    it(`accepts prefixed and quoted dynamic use_backend targets in HAProxy ${version}`, () => {
+      const lines = [
+        ...PREAMBLE,
+        'frontend fe',
+        '    bind :8080',
+        '    use_backend %[var(txn.be)]',
+        '    use_backend be_%[req.hdr(host),lower] if { path_beg /x }',
+        '    use_backend "be_%[req.hdr(host),lower]" if { path_beg /y }',
+        '    use_backend bk_%[str(app)]_v2 if { path_beg /z }',
+        '    use_backend be_"${APP_ENV}" if { path_beg /e }',
+        '    default_backend be_app',
+        'backend be_app',
+        '    server s1 127.0.0.1:8080',
+      ];
+      expect(undefinedRefs(lines, version)).toEqual([]);
+      expect(neverReferenced(lines)).toEqual([]);
+    });
+  }
+
+  it('accepts standalone variables and mixed-quote dynamic use_backend forms while warning on static typos', () => {
+    const diags = undefinedRefs([
+      ...PREAMBLE,
+      'frontend fe',
+      '    bind :8080',
+      '    use_backend "${BACKEND}" if { path_beg /a }',
+      '    use_backend $BACKEND if { path_beg /b }',
+      '    use_backend "be_"%[req.hdr(host),lower] if { path_beg /c }',
+      "    use_backend 'be_'%[req.hdr(host),lower] if { path_beg /d }",
+      '    use_backend "be_""${APP_ENV}"_v2 if { path_beg /e }',
+      '    use_backend \'be_\'"${APP_ENV}" if { path_beg /f }',
+      '    use_backend be_typo if { path_beg /g }',
+      '    default_backend be_app',
+      'backend be_app',
+      '    server s1 127.0.0.1:8080',
+    ]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0]?.severity).toBe(DiagnosticSeverity.Warning);
+    expect(diags[0]?.message).toContain("'be_typo'");
+  });
+
+  it('accepts dynamic default_backend values while still warning on missing static names', () => {
+    expect(undefinedRefs([
+      ...PREAMBLE,
+      'frontend fe_prefixed',
+      '    bind :8080',
+      '    default_backend be_"${APP_ENV}"',
+      'frontend fe_var',
+      '    bind :8081',
+      '    default_backend "${BACKEND}"',
+    ])).toEqual([]);
+
+    const missing = undefinedRefs([
+      ...PREAMBLE,
+      'frontend fe',
+      '    bind :8080',
+      '    default_backend be_typo',
+    ]);
+    expect(missing).toHaveLength(1);
+    expect(missing[0]?.severity).toBe(DiagnosticSeverity.Warning);
+    expect(missing[0]?.message).toContain("'be_typo'");
+  });
+
+  it('accepts dynamic use-server targets while still reporting static undefined servers', () => {
+    const diags = undefinedRefs([
+      ...PREAMBLE,
+      'frontend fe',
+      '    bind :8080',
+      '    default_backend app',
+      'backend app',
+      '    use-server %[req.hdr(x-srv)] if { path_beg /a }',
+      '    use-server srv_%[var(txn.slot)] if { path_beg /b }',
+      '    use-server srv_"${SLOT}" if { path_beg /c }',
+      '    use-server "${SLOT}" if { path_beg /d }',
+      '    use-server srv_typo if { path_beg /e }',
+      '    server s1 127.0.0.1:8080',
+    ]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0]?.severity).toBe(DiagnosticSeverity.Error);
+    expect(diags[0]?.message).toContain("'srv_typo'");
   });
 });
