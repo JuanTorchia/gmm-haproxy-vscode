@@ -103,12 +103,13 @@ export class CompletionProvider {
     const directives = this.registry.getDirectives(this.version);
     const items: CompletionItem[] = [];
 
-    for (const [, def] of directives) {
-      if (!def.sections.includes(section.type)) continue;
+    for (const [name, merged] of directives) {
+      if (!merged.sections.includes(section.type)) continue;
+      const def = this.registry.getDirective(name, this.version, section.type) ?? merged;
       if (def.httpOnly && section.mode === 'tcp') continue;
       if (def.tcpOnly && section.mode === 'http') continue;
 
-      const isDeprecated = this.registry.isDeprecated(def.name, this.version);
+      const isDeprecated = this.registry.isDeprecated(def.name, this.version, section.type);
       const item: CompletionItem = {
         label: def.name,
         kind: CompletionItemKind.Keyword,

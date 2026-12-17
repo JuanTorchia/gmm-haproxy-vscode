@@ -10,8 +10,8 @@ import { RuleContext, ruleWarning } from './shared';
  * @returns A single warning with a migration hint when deprecated; empty otherwise.
  */
 export function deprecationRule(directive: HaproxyDirective, context: RuleContext): Diagnostic[] {
-  const { definition, registry, version } = context;
-  if (!registry.isDeprecated(definition.name, version)) return [];
+  const { definition, registry, sectionType, version } = context;
+  if (!registry.isDeprecated(definition.name, version, sectionType)) return [];
 
   const message = `'${definition.name}' is deprecated since HAProxy ${definition.deprecatedSinceVersion ?? '?'}.`;
   return [ruleWarning(directive.keyword.range, definition.migration ? `${message} ${definition.migration}` : message)];

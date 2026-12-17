@@ -198,7 +198,7 @@ export class ValidationProvider {
   ): void {
     const target = withoutInversionPrefix(directive);
     const candidates = candidateNames(target);
-    const def = candidates.map((name) => this.registry.getDirective(name, this.version)).find(Boolean);
+    const def = candidates.map((name) => this.registry.getDirective(name, this.version, section.type)).find(Boolean);
 
     if (!def) {
       out.push(ruleError(target.keyword.range, this.unresolvedMessage(candidates)));
