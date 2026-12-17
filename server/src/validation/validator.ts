@@ -2,7 +2,7 @@ import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection, HaproxyDirective } from '../parser/ast';
 import { isDynamicName } from '../shared/dynamicName';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
-import { validateCrossReferences, validateUnreferencedSymbols } from './validatorCrossRef';
+import { validateCrossReferences, validateMixedDefaultsUse, validateUnreferencedSymbols } from './validatorCrossRef';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
 import { DocumentRuleContext, FileLookup, RuleContext, ruleError } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
@@ -23,6 +23,8 @@ import { certificateLint } from './certificates/certificateLint';
 import { CertificateSettings, DEFAULT_CERTIFICATE_SETTINGS } from '../certificates/options';
 
 const MAX_DIAGNOSTICS = 100;
+/** First version that warns about a `defaults` section used both explicitly and implicitly. */
+const MIXED_DEFAULTS_WARNING_SINCE = '2.6';
 
 /** A per-directive validation strategy. */
 type DirectiveRule = (directive: HaproxyDirective, context: RuleContext) => Diagnostic[];
@@ -133,7 +135,10 @@ export class ValidationProvider {
 
     const symbols = this.crossReferenceSymbols(doc);
     validateCrossReferences(doc, symbols, diagnostics);
-    validateUnreferencedSymbols(doc, symbols, diagnostics);
+    validateUnreferencedSymbols(doc, symbols, this.options.workspace, diagnostics);
+    if (this.registry.compareVersions(this.version, MIXED_DEFAULTS_WARNING_SINCE) >= 0) {
+      validateMixedDefaultsUse(doc, diagnostics);
+    }
     this.runDocumentRules(doc, diagnostics);
 
     return diagnostics.slice(0, MAX_DIAGNOSTICS);

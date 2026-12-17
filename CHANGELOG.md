@@ -8,6 +8,12 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+### Added
+- Warning when a named `defaults` section is used both through `from` and implicitly in the same file, as HAProxy 2.6+ reports at startup.
+
+### Fixed
+- A named `defaults` section that a following `frontend`, `backend` or `listen` inherits implicitly is no longer reported as never referenced, including across split configs.
+
 ## [0.14.2] — 2026-12-16
 
 ### Fixed
