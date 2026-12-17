@@ -367,3 +367,11 @@ describe('CompletionProvider — context edge cases', () => {
     expect(labels).toContain('balance');
   });
 });
+
+describe('CompletionProvider — keyword reused by a special section', () => {
+  it('does not mark trace as deprecated in traces', () => {
+    const item = complete('traces\n    ', '    ', '3.4').find((i) => i.label === 'trace');
+    expect(item).toBeDefined();
+    expect(item?.tags).toBeUndefined();
+  });
+});

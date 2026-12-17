@@ -328,3 +328,11 @@ describe('HoverProvider — edge cases', () => {
     expect(content).toMatch(/maxconn/i);
   });
 });
+
+describe('HoverProvider — keyword reused by a special section', () => {
+  it('documents trace in traces with its own definition', () => {
+    const content = md(hover('traces\n    trace h2 sink stderr level developer\n', 1, 6, '3.4'));
+    expect(content).toContain('trace <source> <args...>');
+    expect(content).not.toMatch(/deprecated/i);
+  });
+});

@@ -48,3 +48,15 @@ describe('directive deprecation rule', () => {
     expect(onKeyword).toHaveLength(0);
   });
 });
+
+describe('keyword reused by a special section', () => {
+  const inSection = (section: string): string => `${section}\n    trace h2 sink stderr level developer\n`;
+
+  it('accepts trace in traces', () => {
+    expect(deprecationDiags(inSection('traces'), '3.4')).toEqual([]);
+  });
+
+  it('still warns on trace in global', () => {
+    expect(deprecationDiags(inSection('global'), '3.4')).toHaveLength(1);
+  });
+});

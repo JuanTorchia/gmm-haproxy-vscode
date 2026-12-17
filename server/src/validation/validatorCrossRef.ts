@@ -1,7 +1,7 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, HaproxyDocument, SourceRange } from '../parser/ast';
 import { isDynamicName } from '../shared/dynamicName';
-import { ConfigSymbols } from './configSymbols';
+import { ConfigSymbols, resolveImplicitDefaults } from './configSymbols';
 
 const MAX_DIAGNOSTICS = 100;
 
@@ -37,14 +37,18 @@ function checkUnreferencedBackends(doc: HaproxyDocument, symbols: ConfigSymbols,
   }
 }
 
-function checkUnreferencedDefaults(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
+function checkUnreferencedDefaults(
+  doc: HaproxyDocument, symbols: ConfigSymbols, workspace: ConfigSymbols | undefined, out: Diagnostic[]
+): void {
+  const implicit = resolveImplicitDefaults(doc);
   for (const section of doc.sections) {
     if (out.length >= MAX_DIAGNOSTICS) return;
-    if (section.type === 'defaults' && section.name && section.nameToken &&
-        !symbols.defaultsRefs.has(section.name.toLowerCase())) {
-      out.push(info(toRange(section.nameToken.range),
-        `Defaults profile '${section.name}' is never referenced by a 'from' clause in this file or the other configs of the workspace.`));
-    }
+    if (section.type !== 'defaults' || !section.name || !section.nameToken) continue;
+    const usedByLaterConfig = section === implicit.last && workspace?.inheritsEarlierDefaults === true;
+    if (usedByLaterConfig || implicit.users.has(section) || symbols.defaultsRefs.has(section.name.toLowerCase())) continue;
+    out.push(info(toRange(section.nameToken.range),
+      `Defaults profile '${section.name}' is never referenced by a 'from' clause nor inherited by a proxy below it ` +
+      'in this file or the other configs of the workspace.'));
   }
 }
 
@@ -66,13 +70,35 @@ function checkCacheReference(kw: string, directive: HaproxyDirective, symbols: C
  *
  * @param doc - Parsed document.
  * @param symbols - This document's symbols merged with those of the other configs loaded with it.
+ * @param workspace - Symbols of the other configs alone, if any.
  * @param out - Diagnostics to append to.
  * @returns Nothing.
  */
-export function validateUnreferencedSymbols(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
+export function validateUnreferencedSymbols(
+  doc: HaproxyDocument, symbols: ConfigSymbols, workspace: ConfigSymbols | undefined, out: Diagnostic[]
+): void {
   if (out.length >= MAX_DIAGNOSTICS) return;
   checkUnreferencedBackends(doc, symbols, out);
-  checkUnreferencedDefaults(doc, symbols, out);
+  checkUnreferencedDefaults(doc, symbols, workspace, out);
+}
+
+/**
+ * Warns about named defaults this file uses both through `from` and implicitly, as HAProxy does at startup since 2.6.
+ *
+ * @param doc - Parsed document.
+ * @param out - Diagnostics to append to.
+ * @returns Nothing.
+ */
+export function validateMixedDefaultsUse(doc: HaproxyDocument, out: Diagnostic[]): void {
+  const explicit = new Set(doc.sections.map((s) => s.from?.value.toLowerCase()));
+  for (const [section, user] of resolveImplicitDefaults(doc).users) {
+    if (out.length >= MAX_DIAGNOSTICS) return;
+    if (!section.nameToken || !explicit.has(section.name.toLowerCase())) continue;
+    out.push(warning(toRange(section.nameToken.range),
+      `Defaults profile '${section.name}' is used both explicitly ('from ${section.name}') and implicitly ` +
+      `(${user.type} '${user.name}' has no 'from'). HAProxy warns about this ambiguity. Add 'from ${section.name}' ` +
+      'to every proxy that needs it, or add a last defaults section reserved for implicit use.'));
+  }
 }
 
 /**
