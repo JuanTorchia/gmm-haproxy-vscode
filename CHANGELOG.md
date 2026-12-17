@@ -8,6 +8,8 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-17
+
 ### Added
 - Warning when a named `defaults` section is used both through `from` and implicitly in the same file, as HAProxy 2.6+ reports at startup.
 
