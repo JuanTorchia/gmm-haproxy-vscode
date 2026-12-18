@@ -8,6 +8,7 @@ import {
   ParseError,
 } from './ast';
 import { makeRange, readLogicalLine } from './tokenizer';
+import { resolveDefaultsParents } from './defaultsInheritance';
 
 const SECTION_KEYWORDS = new Set<string>([
   'global', 'defaults', 'frontend', 'backend', 'listen',
@@ -148,33 +149,25 @@ class SectionBuilder {
   }
 }
 
+type Mode = 'http' | 'tcp';
+
+const INHERITING_SECTIONS: ReadonlySet<SectionType> = new Set(['defaults', 'frontend', 'backend', 'listen']);
+
 function buildSections(sectionBuilders: readonly SectionBuilder[]): HaproxySection[] {
-  const defaultsModesByName = new Map<string, 'http' | 'tcp'>();
-  for (const builder of sectionBuilders) {
-    if (builder.sectionType === 'defaults') {
-      const mode = builder.ownMode();
-      if (mode) defaultsModesByName.set(builder.sectionName.toLowerCase(), mode);
-    }
-  }
-
-  return sectionBuilders.map((builder) => builder.build(resolveMode(builder, defaultsModesByName)));
-}
-
-function resolveMode(
-  section: SectionBuilder,
-  defaultsModesByName: ReadonlyMap<string, 'http' | 'tcp'>
-): 'http' | 'tcp' | undefined {
-  // A stream upgraded with switch-mode runs both TCP and HTTP rules, so the mode is mixed.
-  if (section.switchesToHttp()) return undefined;
-  const ownMode = section.ownMode();
-  if (ownMode) return ownMode;
-
-  if (
-    section.sectionType !== 'frontend' &&
-    section.sectionType !== 'backend' &&
-    section.sectionType !== 'listen'
-  ) return undefined;
-
-  const key = section.inheritedFrom ? section.inheritedFrom.value.toLowerCase() : '';
-  return defaultsModesByName.get(key);
+  const parents = resolveDefaultsParents(sectionBuilders.map((builder) => ({
+    type: builder.sectionType,
+    name: builder.sectionName,
+    fromName: builder.inheritedFrom?.value,
+  })));
+  const inheritedModes: (Mode | undefined)[] = [];
+  return sectionBuilders.map((builder, index) => {
+    const parent = parents[index];
+    const parentMode = typeof parent === 'number' && INHERITING_SECTIONS.has(builder.sectionType)
+      ? inheritedModes[parent]
+      : undefined;
+    const mode = builder.ownMode() ?? parentMode;
+    inheritedModes.push(mode);
+    // A stream upgraded with switch-mode runs both TCP and HTTP rules, so the mode is mixed.
+    return builder.build(builder.switchesToHttp() ? undefined : mode);
+  });
 }

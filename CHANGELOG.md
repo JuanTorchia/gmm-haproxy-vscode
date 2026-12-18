@@ -8,6 +8,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.1] — 2026-12-18
+
+### Fixed
+- A proxy now takes its mode from the `defaults` section it actually inherits: the last one above it (named or not) or the one named with `from`, following `defaults child from base` chains. A config with an HTTP `defaults` and frontend followed by a TCP `defaults` and frontend no longer reports a false "requires HTTP mode" error, and completion, hover "Current mode" and the HSTS check use the same mode.
+
 ## [0.15.0] — 2026-12-17
 
 ### Added

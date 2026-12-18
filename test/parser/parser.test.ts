@@ -133,6 +133,23 @@ describe('HaproxyParser', () => {
     expect(backend?.mode).toBe('http');
   });
 
+  it('resolves each proxy mode from the defaults section it actually inherits', () => {
+    const text = [
+      'defaults base',
+      '    mode tcp',
+      'defaults child from base',
+      'frontend implicit',
+      'defaults',
+      '    mode http',
+      'backend web',
+      'listen unknown from missing',
+    ].join('\n');
+    const modes = parser.parse(text, 'test://defaults-chain').sections.map((s) => [s.name, s.mode]);
+    expect(modes).toEqual([
+      ['base', 'tcp'], ['child', 'tcp'], ['implicit', 'tcp'], ['', 'http'], ['web', 'http'], ['unknown', undefined],
+    ]);
+  });
+
   it('does not mutate readonly AST mode fields after section construction', () => {
     const source = fs.readFileSync(
       path.join(__dirname, '../../server/src/parser/parser.ts'),

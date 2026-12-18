@@ -1,5 +1,6 @@
 import { Diagnostic } from 'vscode-languageserver/node';
 import { HaproxyDocument, HaproxySection } from '../../parser/ast';
+import { defaultsLink, resolveDefaultsParents } from '../../parser/defaultsInheritance';
 import { keywordOf, ruleWarning } from './shared';
 
 const MODES_CHECKED: ReadonlySet<string> = new Set(['http', 'tcp']);
@@ -41,24 +42,14 @@ const EMPTY: TimeoutState = { timeouts: new Set(), mode: undefined, disabled: fa
  * for a section whose parent is not in this file — its inheritance is unknown.
  */
 function resolveStates(doc: HaproxyDocument): Map<HaproxySection, TimeoutState | undefined> {
-  const states = new Map<HaproxySection, TimeoutState | undefined>();
-  const namedDefaults = new Map<string, HaproxySection>();
-  let lastDefaults: HaproxySection | undefined;
-  for (const section of doc.sections) {
-    let parent: TimeoutState | undefined = EMPTY;
-    if (section.from) {
-      const named = namedDefaults.get(section.from.value.toLowerCase());
-      parent = named ? states.get(named) : undefined;
-    } else if (lastDefaults && section.type !== 'defaults') {
-      parent = states.get(lastDefaults);
-    }
-    states.set(section, parent && merge(parent, ownState(section)));
-    if (section.type === 'defaults') {
-      lastDefaults = section;
-      if (section.name) namedDefaults.set(section.name.toLowerCase(), section);
-    }
-  }
-  return states;
+  const parents = resolveDefaultsParents(doc.sections.map(defaultsLink));
+  const states: (TimeoutState | undefined)[] = [];
+  doc.sections.forEach((section, index) => {
+    const parentIndex = parents[index];
+    const parent = typeof parentIndex === 'number' ? states[parentIndex] : parentIndex === 'none' ? EMPTY : undefined;
+    states.push(parent && merge(parent, ownState(section)));
+  });
+  return new Map(doc.sections.map((section, index) => [section, states[index]]));
 }
 
 /** Same conditions as HAProxy's "missing timeouts for <proxy>" startup warning. */
