@@ -15,6 +15,13 @@ const TIME_UNITS = ['us', 'ms', 's', 'm', 'h', 'd'] as const;
  */
 const MAX_VALUE_LENGTH = 32;
 
+/**
+ * Unit-less values from here on are realistic millisecond timeouts
+ * (`timeout client 50000` in the Debian and upstream example configs). Below
+ * it, `timeout client 30` almost certainly meant seconds.
+ */
+const SUSPICIOUS_MS_BELOW = 100;
+
 /** Digits followed by an optional unit suffix. Linear-time: no nesting, no alternation backtracking. */
 const TIME_VALUE = /^(\d{1,15})(us|ms|s|m|h|d)?$/;
 
@@ -45,8 +52,8 @@ export function takesTimeValue(resolvedName: string): boolean {
  * Validates the time value of a timeout-style directive.
  *
  * A bare number is legal HAProxy config and is interpreted as milliseconds, so
- * `timeout connect 5` loads cleanly and means 5ms. That is almost never the
- * intent, but the config does load — per the severity rules it is a Warning,
+ * `timeout connect 5` loads cleanly and means 5ms. A small bare value is almost
+ * never the intent, but the config does load — per the severity rules it is a Warning,
  * not an Error. A value HAProxy cannot parse at all stops the config from
  * loading and is an Error.
  *
@@ -95,15 +102,17 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
   }
 
   // `0` disables the timeout regardless of unit, so it is written deliberately
-  // and a "did you mean seconds?" warning would be noise.
-  if (Number(digits) === 0) return [];
+  // and a "did you mean seconds?" warning would be noise. Larger values are
+  // plausible millisecond timeouts.
+  const value = Number(digits);
+  if (value === 0 || value >= SUSPICIOUS_MS_BELOW) return [];
 
   return [
     ruleWarning(
       arg.range,
       `'${context.resolvedName} ${raw}' is ${raw} milliseconds. ` +
         `HAProxy reads a time value with no unit as milliseconds. ` +
-        `Write '${raw}s' for ${raw} seconds, or add an explicit unit (us, ms, s, m, h, d).`
+        `Write '${raw}s' if you meant ${raw} seconds, or '${raw}ms' to keep it explicit.`
     ),
   ];
 }

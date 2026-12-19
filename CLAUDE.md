@@ -621,7 +621,7 @@ if a rule ships with a different severity than documented here, one of the two i
 | `mode tcp` + HTTP-only directive in same section (not in `defaults`, nor after `tcp-request content switch-mode http`) | Error | `rules/modeRule.ts` |
 | `mode http` + TCP-only directive in same section | Error | `rules/modeRule.ts` |
 | Timeout value HAProxy cannot parse | Error | `rules/timeoutRule.ts` |
-| Timeout value written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |
+| Timeout value below 100 written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |
 | Port out of range (< 1 or > 65535) | Error | `rules/portRule.ts` |
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | HAPEE `update` line: missing `id`/`url` or a keyword without its value | Error | `rules/updateRule.ts` |
@@ -655,7 +655,8 @@ files with neither `global` nor `defaults` are treated as fragments for the time
 A unit-less timeout is a **warning, not an error**, on purpose: `timeout connect 5` is valid HAProxy that loads
 fine, it just means 5 milliseconds rather than the 5 seconds the author almost certainly intended. Erroring on
 config that HAProxy accepts would break Rule 3 in PART V — severity has to track "will this load?", and the
-message carries the real intent.
+message carries the real intent. Only values below 100 are flagged: `timeout client 50000` (Debian's default
+config, the upstream examples) is a deliberate 50 s written in milliseconds, and suggesting `50000s` would be harmful.
 
 Arity is checked only for directives annotated with `minArgs` / `maxArgs` in `data/`, and only in proxy and
 global sections. An unannotated directive is never checked — a false "missing argument" on a valid production
