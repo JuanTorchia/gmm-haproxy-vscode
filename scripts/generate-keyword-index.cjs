@@ -17,6 +17,7 @@ const path = require('node:path');
 
 const VERSIONS = ['2.4', '2.6', '2.8', '3.0', '3.1', '3.2', '3.3', '3.4', '3.5'];
 const OUTPUT = path.resolve(__dirname, '..', 'server', 'src', 'data', 'haproxy-keyword-index.json');
+const DEPRECATED = /\(deprecated\)/;
 const manualUrl = (version) =>
   `https://git.haproxy.org/?p=haproxy-${version}.git;a=blob_plain;f=doc/configuration.txt`;
 
@@ -132,11 +133,19 @@ function proxyKeywords(lines, all, referenceBlocks) {
   }
   const matrixNames = [...out.keys()];
   for (const block of referenceBlocks) {
-    if (!block.sections) continue;
     for (const signature of block.signatures) {
       const name = leadingKeywords(signature);
       // `no option foo` is the inverted form of a keyword, and `redirect location` is `redirect` with an argument.
       if (!name || name.startsWith('no ')) continue;
+      if (!block.sections) {
+        // A form documented without a sections table (`compression direction`) is kept as a candidate, scoped
+        // like the matrix keyword it extends; buildIndex keeps it only if some manual marks it deprecated.
+        const parent = matrixNames.find((known) => name.startsWith(`${known} `));
+        if (!out.has(name) && (parent || DEPRECATED.test(signature))) {
+          out.set(name, { subform: true, sections: parent && out.get(parent).sections, contexts: block.contexts });
+        }
+        continue;
+      }
       const row = out.get(name);
       if (row) {
         // The matrix and the reference occasionally disagree; accept the keyword wherever either allows it.
@@ -360,12 +369,17 @@ function buildIndex(perVersion) {
     const index = {};
     for (const keyword of [...keywords].sort()) {
       const present = perVersion.filter((entry) => entry.families.get(family)?.has(keyword));
+      const metas = present.map((e) => e.families.get(family).get(keyword));
+      if (metas.every((meta) => meta.subform) && !metas.some((meta) => meta.deprecated)) continue;
       const last = perVersion.indexOf(present[present.length - 1]);
       const entry = { since: present[0].version };
       const deprecated = present.find((e) => e.families.get(family).get(keyword).deprecated);
       if (deprecated) entry.deprecated = deprecated.version;
       if (last < perVersion.length - 1) entry.lastDocumented = perVersion[last].version;
-      const { sections, rulesets, contexts } = perVersion[last].families.get(family).get(keyword);
+      const { rulesets } = perVersion[last].families.get(family).get(keyword);
+      // A later manual may document the keyword without a sections table; keep the last one that had it.
+      const sections = [...metas].reverse().find((meta) => meta.sections)?.sections;
+      const contexts = [...metas].reverse().find((meta) => meta.contexts?.length)?.contexts;
       if (sections) entry.sections = sections;
       if (contexts?.length) entry.contexts = contexts;
       if (rulesets) entry.rulesets = rulesets;
