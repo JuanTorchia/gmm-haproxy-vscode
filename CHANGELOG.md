@@ -8,6 +8,14 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.2] — 2026-12-19
+
+### Fixed
+- Unit-less timeouts of 100 or more (such as `timeout client 50000` in Debian's default `haproxy.cfg` and the upstream examples) are valid millisecond values and no longer get a warning that suggested `50000s`, about 14 hours. Values below 100, such as `timeout connect 5`, still warn and now offer both `5s` and `5ms`.
+- `option httpclose`, `errorloc`, `tune.ssl.default-dh-param` and the `npn` server option are no longer reported as deprecated: the HAProxy manuals document them as current. The `option forceclose` quick fix now replaces it with `option httpclose`, its documented successor, instead of `option http-server-close`.
+- `option accept-invalid-http-request` / `-response` are reported as deprecated since HAProxy 3.1 in favour of `option accept-unsafe-violations-in-http-request` / `-response`, instead of "no longer documented". `compression direction` is reported as deprecated from HAProxy 3.4, as the manual marks it.
+- `# region` / `# endregion` comment pairs fold, nested pairs included.
+
 ## [0.15.1] — 2026-12-18
 
 ### Fixed
