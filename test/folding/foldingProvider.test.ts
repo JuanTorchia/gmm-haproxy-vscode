@@ -6,7 +6,7 @@ const provider = new FoldingProvider();
 
 function getFolds(text: string) {
   const doc = parser.parse(text, 'test://folding');
-  return provider.provideFoldingRanges(doc);
+  return provider.provideFoldingRanges(doc, text);
 }
 
 describe('FoldingProvider', () => {
@@ -64,5 +64,53 @@ describe('FoldingProvider', () => {
     // Header alone → startLine === endLine → filtered out
     const folds = getFolds('backend web\n');
     expect(folds).toHaveLength(0);
+  });
+
+  describe('# region / # endregion markers', () => {
+    const text = [
+      'global',                    // 0
+      '    daemon',                // 1
+      '',                          // 2
+      '# region frontends',        // 3
+      'frontend http',             // 4
+      '    # region binds',        // 5
+      '    bind *:80',             // 6
+      '    bind *:8080',           // 7
+      '    #endregion',            // 8
+      '    default_backend web',   // 9
+      '# endregion',               // 10
+      'backend web',               // 11
+      '    server s1 10.0.0.1:80', // 12
+    ].join('\n');
+    const regions = () => getFolds(text).filter((f) => f.startLine === 3 || f.startLine === 5);
+
+    it('folds each matched marker pair, nested ones included', () => {
+      expect(regions()).toEqual(
+        expect.arrayContaining([
+          { startLine: 3, endLine: 10, kind: 'region' },
+          { startLine: 5, endLine: 8, kind: 'region' },
+        ])
+      );
+      expect(regions()).toHaveLength(2);
+    });
+
+    it('keeps the section folds', () => {
+      const sections = getFolds(text).filter((f) => [0, 4, 11].includes(f.startLine));
+      expect(sections).toHaveLength(3);
+    });
+
+    it('ignores unmatched markers', () => {
+      const folds = getFolds('# endregion\n# region open\nbackend web\n    balance roundrobin\n');
+      expect(folds.filter((f) => f.startLine !== 2)).toEqual([]);
+    });
+
+    it('does not take a marker word inside a directive for a region', () => {
+      const folds = getFolds('backend web\n    http-request set-header X "# region"\n    # endregion\n');
+      expect(folds.filter((f) => f.startLine !== 0)).toEqual([]);
+    });
+
+    it('does not match words that merely start with region', () => {
+      expect(getFolds('# regional\n\n# endregion\n')).toEqual([]);
+    });
   });
 });
