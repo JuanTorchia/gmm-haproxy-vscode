@@ -36,10 +36,28 @@ describe('timeout value validation', () => {
       );
     });
 
-    it('states the actual meaning and the fix', () => {
+    it('states the actual meaning and both ways to fix it', () => {
       const msg = timeDiags(inDefaults('timeout connect 5'))[0]?.message ?? '';
       expect(msg).toContain('5 milliseconds');
       expect(msg).toContain("'5s'");
+      expect(msg).toContain("'5ms'");
+    });
+
+    it('warns below 100 and stays silent from 100 on', () => {
+      expect(timeDiags(inDefaults('timeout client 99'))).toHaveLength(1);
+      expect(timeDiags(inDefaults('timeout client 100'))).toHaveLength(0);
+    });
+
+    it('accepts the millisecond values of the Debian and upstream example configs', () => {
+      // debian/haproxy.cfg and examples/socks4.cfg ship these defaults.
+      const config = 'defaults\n    timeout connect 5000\n    timeout client  50000\n    timeout server  50000\n';
+      expect(timeDiags(config)).toEqual([]);
+    });
+
+    it('never suggests turning a large millisecond value into seconds', () => {
+      for (const value of ['100', '5000', '50000', '300000']) {
+        expect(timeDiags(inDefaults(`timeout server ${value}`)).map((d) => d.message)).toEqual([]);
+      }
     });
 
     it('points at the value, not the whole line', () => {

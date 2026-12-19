@@ -1037,7 +1037,6 @@ export const GLOBAL_DIRECTIVES: DirectiveDef[] = [
     sections: GLOBAL,
     since: '1.5',
     category: 'ssl',
-    deprecated: '2.0',
   },
   {
     name: 'tune.ssl.force-private-cache',

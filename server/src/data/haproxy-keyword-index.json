@@ -3211,6 +3211,22 @@
         "description": "Enable HTTP compression.",
         "chapter": "4.2"
       },
+      "compression direction": {
+        "since": "2.8",
+        "deprecated": "3.4",
+        "sections": [
+          "defaults",
+          "frontend",
+          "listen",
+          "backend"
+        ],
+        "contexts": [
+          "http"
+        ],
+        "signature": "compression direction <direction>",
+        "description": "Makes haproxy able to compress both requests and responses.",
+        "chapter": "4.2"
+      },
       "cookie": {
         "since": "2.4",
         "sections": [
@@ -4205,7 +4221,7 @@
       },
       "option accept-invalid-http-request": {
         "since": "2.4",
-        "lastDocumented": "3.0",
+        "deprecated": "3.1",
         "sections": [
           "defaults",
           "frontend",
@@ -4220,7 +4236,7 @@
       },
       "option accept-invalid-http-response": {
         "since": "2.4",
-        "lastDocumented": "3.0",
+        "deprecated": "3.1",
         "sections": [
           "defaults",
           "listen",

@@ -461,7 +461,6 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     signature: '<protocols>',
     description: 'NPN protocol list (legacy, prefer alpn).',
     since: '2.4',
-    deprecated: '2.4',
   },
   {
     name: 'ws',

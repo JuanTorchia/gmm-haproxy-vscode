@@ -17,19 +17,21 @@ const inHttpBackend = (line: string): string => `backend b\n    mode http\n    $
 
 describe('directive deprecation rule', () => {
   it('warns on a deprecated directive', () => {
-    const diags = deprecationDiags(inHttpBackend('option httpclose'));
+    const diags = deprecationDiags(inHttpBackend('option accept-invalid-http-response'));
     expect(diags).toHaveLength(1);
     expect(diags[0]?.severity).toBe(DiagnosticSeverity.Warning);
   });
 
   it('names the resolved directive and the version it was deprecated in', () => {
-    const msg = deprecationDiags(inHttpBackend('option httpclose'))[0]?.message ?? '';
-    expect(msg).toContain("'option httpclose'");
-    expect(msg).toMatch(/deprecated since HAProxy \d+\.\d+/);
+    const msg = deprecationDiags(inHttpBackend('option accept-invalid-http-response'))[0]?.message ?? '';
+    expect(msg).toContain("'option accept-invalid-http-response'");
+    expect(msg).toContain('deprecated since HAProxy 3.1');
+    expect(msg).not.toContain('no longer documented');
+    expect(msg).toContain("Use 'option accept-unsafe-violations-in-http-response' instead.");
   });
 
   it('underlines the keyword', () => {
-    const range = deprecationDiags(inHttpBackend('option httpclose'))[0]?.range;
+    const range = deprecationDiags(inHttpBackend('option accept-invalid-http-response'))[0]?.range;
     expect(range?.start.line).toBe(2);
     expect(range?.start.character).toBe(4);
     expect(range?.end.character).toBe(10);
@@ -38,6 +40,20 @@ describe('directive deprecation rule', () => {
   it('stays silent on a current directive', () => {
     expect(deprecationDiags(inHttpBackend('option httplog'))).toHaveLength(0);
     expect(deprecationDiags(inHttpBackend('balance roundrobin'))).toHaveLength(0);
+  });
+
+  it('stays silent on directives the 3.5 manual documents as current', () => {
+    for (const version of ['2.4', '3.2', '3.5']) {
+      expect(deprecationDiags(inHttpBackend('option httpclose'), version)).toEqual([]);
+      expect(deprecationDiags(inHttpBackend('errorloc 503 https://example.com/down'), version)).toEqual([]);
+      expect(deprecationDiags('global\n    tune.ssl.default-dh-param 2048\n', version)).toEqual([]);
+    }
+  });
+
+  it('warns on compression direction from 3.4, where the manual deprecates it', () => {
+    expect(deprecationDiags(inHttpBackend('compression direction both'), '3.2')).toEqual([]);
+    const msg = deprecationDiags(inHttpBackend('compression direction both'), '3.4')[0]?.message ?? '';
+    expect(msg).toContain("'compression direction' is deprecated since HAProxy 3.4");
   });
 
   it('does not report deprecated actions — those belong to the action rule', () => {

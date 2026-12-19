@@ -26,45 +26,34 @@ function getActions(text: string, diagnostics: Diagnostic[]) {
 }
 
 describe('CodeActionsProvider', () => {
-  describe('option httpclose replacement', () => {
-    const text = 'backend web\n    option httpclose\n';
+  describe('option forceclose replacement', () => {
+    const text = 'backend web\n    option forceclose\n';
+    const diag = makeDeprecatedDiag(1, "'option forceclose' is deprecated since HAProxy 2.0. Use 'option httpclose' instead.");
 
-    it('offers quick fix for deprecated option httpclose', () => {
-      const diag = makeDeprecatedDiag(1, "'option httpclose' is deprecated since HAProxy 1.5. Use 'option http-server-close' instead.");
+    it('offers quick fix for deprecated option forceclose', () => {
       const actions = getActions(text, [diag]);
       expect(actions).toHaveLength(1);
-      expect(actions[0]?.title).toContain('http-server-close');
+      expect(actions[0]?.title).toContain('option httpclose');
     });
 
     it('action is marked as QuickFix kind', () => {
-      const diag = makeDeprecatedDiag(1, "'option httpclose' is deprecated since HAProxy 1.5.");
-      const actions = getActions(text, [diag]);
-      expect(actions[0]?.kind).toBe('quickfix');
+      expect(getActions(text, [diag])[0]?.kind).toBe('quickfix');
     });
 
     it('action is marked as preferred', () => {
-      const diag = makeDeprecatedDiag(1, "'option httpclose' is deprecated since HAProxy 1.5.");
-      const actions = getActions(text, [diag]);
-      expect(actions[0]?.isPreferred).toBe(true);
+      expect(getActions(text, [diag])[0]?.isPreferred).toBe(true);
     });
 
-    it('edit replaces the directive text', () => {
-      const diag = makeDeprecatedDiag(1, "'option httpclose' is deprecated since HAProxy 1.5.");
-      const actions = getActions(text, [diag]);
-      const changes = actions[0]?.edit?.changes?.['test://actions'];
+    it('edit replaces the directive with option httpclose, its documented successor', () => {
+      const changes = getActions(text, [diag])[0]?.edit?.changes?.['test://actions'];
       expect(changes).toBeDefined();
-      expect(changes![0]?.newText).toBe('option http-server-close');
+      expect(changes![0]?.newText).toBe('option httpclose');
     });
   });
 
-  describe('option forceclose replacement', () => {
-    it('offers quick fix for deprecated option forceclose', () => {
-      const text = 'backend web\n    option forceclose\n';
-      const diag = makeDeprecatedDiag(1, "'option forceclose' is deprecated since HAProxy 2.0.");
-      const actions = getActions(text, [diag]);
-      expect(actions).toHaveLength(1);
-      expect(actions[0]?.title).toContain('http-server-close');
-    });
+  it('offers no quick fix for option httpclose, which is current', () => {
+    const diag = makeDeprecatedDiag(1, "'option httpclose' is deprecated since HAProxy 1.5.");
+    expect(getActions('backend web\n    option httpclose\n', [diag])).toHaveLength(0);
   });
 
   describe('no fix for complex migrations', () => {

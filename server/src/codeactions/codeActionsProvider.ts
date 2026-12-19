@@ -7,8 +7,7 @@ import { isTextFix } from '../validation/tls/tlsDiagnostics';
  * key = deprecated directive name (lowercase), value = replacement text.
  */
 export const SAFE_REPLACEMENTS: Record<string, string> = {
-  'option httpclose':   'option http-server-close',
-  'option forceclose':  'option http-server-close',
+  'option forceclose': 'option httpclose',
 };
 
 /**

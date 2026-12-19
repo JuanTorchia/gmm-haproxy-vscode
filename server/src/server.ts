@@ -173,8 +173,9 @@ connection.onCodeLens((params: CodeLensParams): CodeLens[] => {
 
 connection.onFoldingRanges((params: FoldingRangeParams): FoldingRange[] => {
   const ast = astCache.get(params.textDocument.uri);
-  if (!ast) return [];
-  return new FoldingProvider().provideFoldingRanges(ast);
+  const doc = documents.get(params.textDocument.uri);
+  if (!ast || !doc) return [];
+  return new FoldingProvider().provideFoldingRanges(ast, doc.getText());
 });
 
 connection.onCodeAction((params: CodeActionParams): CodeAction[] => {
