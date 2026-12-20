@@ -22,7 +22,7 @@ const SECTION_KEYWORDS: SectionType[] = [
   'log-forward', 'program', 'http-errors', 'cache', 'acme',
   'dynamic-update',
   'log-profile',
-  'crt-store', 'traces', 'fcgi-app', 'healthcheck', 'http-hardening',
+  'crt-store', 'traces', 'fcgi-app', 'healthcheck', 'http-hardening', 'loggers',
 ];
 
 /**

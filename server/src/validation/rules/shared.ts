@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, SectionType, SourceRange } from '../../parser/ast';
-import { DirectiveDefinition, VersionRegistry } from '../../registry/versionRegistry';
+import { DirectiveDefinition, RemovedDirective, VersionRegistry } from '../../registry/versionRegistry';
 
 /**
  * Everything a per-directive validation rule may read beyond the directive itself.
@@ -24,6 +24,15 @@ export interface RuleContext {
   readonly version: string;
   /** Registry for version comparisons and deprecation lookups. */
   readonly registry: VersionRegistry;
+  /** Stick counters the config allocates; undefined when it cannot be known (fragment without `global`). */
+  readonly stickCounters?: StickCounterLimit;
+}
+
+/** How many `track-sc<N>` slots HAProxy allocates for a config. */
+export interface StickCounterLimit {
+  readonly count: number;
+  /** Whether `tune.stick-counters` sets it, rather than the built-in default. */
+  readonly explicit: boolean;
 }
 
 /**
@@ -70,6 +79,18 @@ export function ruleWarning(range: SourceRange, message: string): Diagnostic {
  */
 export function ruleInfo(range: SourceRange, message: string): Diagnostic {
   return { severity: DiagnosticSeverity.Information, range: toRange(range), message, source: 'haproxy' };
+}
+
+/**
+ * Explains that a directive is no longer accepted, with what to use instead.
+ *
+ * @param removed - The removed directive as found by the registry.
+ * @param version - HAProxy version being validated against.
+ * @returns The diagnostic message.
+ */
+export function removedMessage(removed: RemovedDirective, version: string): string {
+  const message = `'${removed.name}' was removed in HAProxy ${removed.removedInVersion} and is not accepted by HAProxy ${version}.`;
+  return removed.migration ? `${message} ${removed.migration}` : message;
 }
 
 /** Resolves file references (`-f`, `map()`) against the filesystem. */

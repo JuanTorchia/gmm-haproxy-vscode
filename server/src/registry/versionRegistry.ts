@@ -185,13 +185,23 @@ export class VersionRegistry {
    *
    * @param name - Directive name, case-insensitive.
    * @param version - HAProxy version to check against.
+   * @param section - When given, only a removed directive that was valid in this section matches
+   *   (the proxy `grace` was removed while the global `grace` lives on).
    * @returns The removal version and migration hint, or undefined if the name was never removed.
    */
-  getRemovedDirective(name: string, version: string): RemovedDirective | undefined {
+  getRemovedDirective(name: string, version: string, section?: SectionType): RemovedDirective | undefined {
     const resolved = this.resolveVersion(version);
     const key = name.toLowerCase();
-    const match = [...DIRECTIVES, ...GLOBAL_DIRECTIVES, ...SPECIAL_SECTION_DIRECTIVES].find(
-      (d) => d.name.toLowerCase() === key && d.removed && this.compareVersions(resolved, d.removed) >= 0
+    const removed = [
+      ...[...DIRECTIVES, ...GLOBAL_DIRECTIVES].map((d) => ({ ...d, sections: matrixToSections(d.sections) })),
+      ...SPECIAL_SECTION_DIRECTIVES,
+    ];
+    const match = removed.find(
+      (d) =>
+        d.name.toLowerCase() === key &&
+        d.removed &&
+        this.compareVersions(resolved, d.removed) >= 0 &&
+        (!section || d.sections.includes(section))
     );
     if (!match?.removed) return undefined;
     return { name: match.name, removedInVersion: match.removed, migration: match.migration };

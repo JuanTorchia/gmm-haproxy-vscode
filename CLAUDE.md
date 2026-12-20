@@ -606,6 +606,7 @@ All snippets use tabstops `${1:placeholder}` for every variable field.
 | `program` | External program management |
 | `http-errors` | Custom HTTP error pages |
 | `cache` | HTTP response cache configuration |
+| `loggers` | Named groups of log targets, referenced with `log to` (3.5+) |
 
 ## Validation Rules (key)
 Severities below are what the validator actually emits. Keep this list and the code in sync in both directions —
@@ -618,7 +619,10 @@ if a rule ships with a different severity than documented here, one of the two i
 | Directive not yet available in selected version | Error — "may be available since X" | `validator.ts` |
 | Directive deprecated in selected version | Warning + migration hint | `rules/deprecationRule.ts` |
 | Unknown action sub-keyword (e.g. `http-request <action>`) | Error | `rules/actionRule.ts` |
+| `track-sc<N>` beyond the counters `tune.stick-counters` allocates (default 3; not checked without a `global` section) | Error | `rules/actionRule.ts` |
+| Keyword the selected version refuses (`removed` in `data/`, e.g. `nbproc` since 2.5) — "removed in X" + replacement | Error | `validator.ts`, `rules/sectionRule.ts` |
 | `mode tcp` + HTTP-only directive in same section (not in `defaults`, nor after `tcp-request content switch-mode http`) | Error | `rules/modeRule.ts` |
+| `mode tcp` + HTTP-only `option` (HAProxy ignores it with a warning and loads the config) | Warning | `rules/modeRule.ts` |
 | `mode http` + TCP-only directive in same section | Error | `rules/modeRule.ts` |
 | Timeout value HAProxy cannot parse | Error | `rules/timeoutRule.ts` |
 | Timeout value below 100 written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |

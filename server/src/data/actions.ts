@@ -355,7 +355,9 @@ export const ACTIONS: ActionDef[] = [
     name: 'del-acl',
     signature: '(<file>) <key-fmt>',
     description: 'Delete an entry from an ACL file at runtime.',
-    rulesets: { httpReq: true, httpRes: true },
+    // http-after-response accepts it since 2.8 (http_after_res_actions in src/http_act.c);
+    // the manual's action matrix omits it.
+    rulesets: { httpReq: true, httpRes: true, httpAft: true },
     since: '2.4',
   },
   {

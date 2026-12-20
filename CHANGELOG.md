@@ -8,6 +8,15 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.3] — 2026-12-20
+
+### Fixed
+- Keywords HAProxy refuses to load are now errors that name the release that removed them and what to use instead, on every version from that release on: `option forceclose`, `option http-tunnel`, `option http_proxy`, `nbproc` and `tune.chksize` (2.5), `bind-process` (2.7), `monitor-net` (2.3), the proxy-level `grace` (2.5) and the rest of HAProxy's own removed-keyword list (`block`, `redispatch`, `reqallow`, `rspdeny`, `appsession`, …). They used to be only "deprecated" warnings or a bare "Unknown directive".
+- The `loggers` section of HAProxy 3.5 is recognized instead of reporting "Unknown directive".
+- `track-sc3` and higher are accepted when `tune.stick-counters` allocates them; a counter above that limit is an error that names the setting to raise.
+- `http-after-response del-acl` is accepted from HAProxy 2.8, where HAProxy accepts it.
+- An HTTP-only `option` such as `option httpclose` in a TCP section is a warning instead of an error: HAProxy ignores it and loads the config.
+
 ## [0.15.2] — 2026-12-19
 
 ### Fixed

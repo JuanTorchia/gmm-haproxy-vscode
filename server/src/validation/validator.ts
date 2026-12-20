@@ -4,11 +4,11 @@ import { isDynamicName } from '../shared/dynamicName';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateMixedDefaultsUse, validateUnreferencedSymbols } from './validatorCrossRef';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
-import { DocumentRuleContext, FileLookup, RuleContext, ruleError } from './rules/shared';
+import { DocumentRuleContext, FileLookup, RuleContext, StickCounterLimit, removedMessage, ruleError } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
 import { wrongSectionRule } from './rules/sectionRule';
 import { modeConflictRule } from './rules/modeRule';
-import { actionKeywordRule } from './rules/actionRule';
+import { actionKeywordRule, stickCounterLimit } from './rules/actionRule';
 import { timeoutValueRule } from './rules/timeoutRule';
 import { portRangeRule } from './rules/portRule';
 import { arityRule } from './rules/arityRule';
@@ -128,8 +128,9 @@ export class ValidationProvider {
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 
+    const stickCounters = stickCounterLimit(doc, this.registry, this.version);
     for (const section of doc.sections) {
-      this.validateSection(section, diagnostics);
+      this.validateSection(section, diagnostics, stickCounters);
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 
@@ -163,7 +164,7 @@ export class ValidationProvider {
     }
   }
 
-  private validateSection(section: HaproxySection, out: Diagnostic[]): void {
+  private validateSection(section: HaproxySection, out: Diagnostic[], stickCounters?: StickCounterLimit): void {
     // use-server cross-reference: server must be defined in the same section
     if (section.type === 'backend' || section.type === 'listen') {
       const definedServers = new Set<string>();
@@ -186,7 +187,7 @@ export class ValidationProvider {
     }
 
     for (const directive of section.directives) {
-      this.validateDirective(directive, section, out);
+      this.validateDirective(directive, section, out, stickCounters);
       if (out.length >= MAX_DIAGNOSTICS) return;
     }
   }
@@ -194,7 +195,8 @@ export class ValidationProvider {
   private validateDirective(
     directive: HaproxyDirective,
     section: HaproxySection,
-    out: Diagnostic[]
+    out: Diagnostic[],
+    stickCounters?: StickCounterLimit
   ): void {
     const target = withoutInversionPrefix(directive);
     const candidates = candidateNames(target);
@@ -212,6 +214,7 @@ export class ValidationProvider {
       sectionMode: section.mode,
       version: this.version,
       registry: this.registry,
+      stickCounters,
     };
     for (const rule of DIRECTIVE_RULES) {
       out.push(...rule(target, context));
@@ -221,12 +224,7 @@ export class ValidationProvider {
   /** Explains why a directive did not resolve: removed, not yet available, or unknown. */
   private unresolvedMessage(candidates: readonly string[]): string {
     const removed = candidates.map((name) => this.registry.getRemovedDirective(name, this.version)).find(Boolean);
-    if (removed) {
-      const message =
-        `'${removed.name}' was removed in HAProxy ${removed.removedInVersion} ` +
-        `and is not accepted by HAProxy ${this.version}.`;
-      return removed.migration ? `${message} ${removed.migration}` : message;
-    }
+    if (removed) return removedMessage(removed, this.version);
 
     const kwName = candidates[candidates.length - 1];
     const combinedName = candidates.length > 1 ? (candidates[candidates.length - 2]) : null;

@@ -40,6 +40,7 @@ const SECTION_CHAPTERS = new Map([
   ['ACME', 'acme'],
   ['Healthchecks', 'healthcheck'],
   ['HTTP hardening', 'http-hardening'],
+  ['Loggers', 'loggers'],
 ]);
 
 const KEYWORD = /^[a-z0-9][a-z0-9._-]*$/;
