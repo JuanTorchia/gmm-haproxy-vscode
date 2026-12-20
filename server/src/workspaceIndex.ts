@@ -58,9 +58,14 @@ function listConfigFiles(root: string): string[] {
 }
 
 function statFile(file: string): fs.Stats | undefined {
-  // Listed by listConfigFiles, inside a workspace folder.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
-  return fs.statSync(file, { throwIfNoEntry: false });
+  try {
+    // Listed by listConfigFiles, inside a workspace folder.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    return fs.statSync(file, { throwIfNoEntry: false });
+  } catch {
+    // EACCES: a directory that can be listed but not searched (a workspace rooted at / or /etc).
+    return undefined;
+  }
 }
 
 function readText(file: string): string | undefined {
