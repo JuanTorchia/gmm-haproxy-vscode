@@ -8,6 +8,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.4] — 2026-12-20
+
+### Fixed
+- The language server no longer stops when a config references an ACL or map file below a directory the user cannot read (`acl blocked src -f /etc/haproxy/private/blocked.lst`), or when the workspace holds configs it can list but not open (a workspace rooted at `/` or `/etc`). Such files are treated as not found, and diagnostics keep coming for every open file.
+
 ## [0.15.3] — 2026-12-20
 
 ### Fixed
