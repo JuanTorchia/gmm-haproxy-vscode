@@ -92,10 +92,11 @@ describe('CodeActionsProvider', () => {
    */
   describe('SAFE_REPLACEMENTS smoke test — every key generates a real deprecation warning', () => {
     const registry = new VersionRegistry();
-    const validator = new ValidationProvider(registry, '3.1');
+    // 2.4 is the last release that still loads 'option forceclose' (deprecated); 2.5 refuses it.
+    const validator = new ValidationProvider(registry, '2.4');
 
     for (const directiveName of Object.keys(SAFE_REPLACEMENTS)) {
-      it(`'${directiveName}' triggers a deprecation warning on version 3.1`, () => {
+      it(`'${directiveName}' triggers a deprecation warning on version 2.4`, () => {
         const [kw, ...args] = directiveName.split(' ');
         const indent = '    ';
         const line = args.length > 0

@@ -51,6 +51,7 @@ export type SectionType =
   | 'fcgi-app'
   | 'healthcheck'
   | 'http-hardening'
+  | 'loggers'
   | 'unknown';
 
 /** A section block, e.g. `frontend http-in` with all its directives. */
