@@ -20,6 +20,16 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 
 ---
 
+## Quality evidence and release cadence
+
+Changes accumulate on [`main`](https://github.com/JuanTorchia/gmm-haproxy-vscode/commits/main) and remain listed under [Unreleased](CHANGELOG.md#unreleased) until promotion. Every pull request runs the [CI workflow](.github/workflows/ci.yml) across Linux, Windows, and macOS, including lint, generated-doc checks, type-checking, dependency audits, [unit tests](test/), a real-world HAProxy corpus, VS Code integration tests, a production build, and VSIX content inspection. [CodeQL](.github/workflows/codeql.yml) and [dependency review](.github/workflows/dependency-review.yml) provide separate security checks. A [weekly catalog drift check](.github/workflows/catalog-drift.yml) compares the committed keyword index with the official manuals for every supported HAProxy branch.
+
+Stable releases are limited to one per week, on Monday. A candidate must first spend at least 72 continuous hours as opt-in pre-releases in both the VS Code Marketplace and Open VSX, with the same functional code, green CI, and no known regressions. A change to code, dependencies, build, or packaging restarts the window. Only an urgent fix for a disclosed CVE or a critical crash may bypass the cadence or window, and the release record must identify the exception and completed checks.
+
+See the [release and promotion policy](docs/release.md) for required evidence and reproducible commands, [Installation](#installation) for beta opt-in, the [release history](https://github.com/JuanTorchia/gmm-haproxy-vscode/releases), [CONTRIBUTING.md](CONTRIBUTING.md) for review expectations, and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+
+---
+
 ## Why DevOps and SRE teams use it
 
 - **Catch mistakes before reloads** — unknown directives, wrong sections, undefined backends, deprecated options, and version mismatches show up while editing.
