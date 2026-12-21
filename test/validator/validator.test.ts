@@ -148,14 +148,14 @@ describe('ValidationProvider', () => {
 
   describe('deprecated directives', () => {
     it('emits warning for a deprecated directive', () => {
-      // option httpclose was deprecated in 1.5
-      const text = 'backend web\n    mode http\n    option httpclose\n';
+      // option accept-invalid-http-request was deprecated in 3.1
+      const text = 'frontend web\n    mode http\n    option accept-invalid-http-request\n';
       const diags = validate(text);
       const warnings = diags.filter(
         (d) => d.severity === DiagnosticSeverity.Warning && d.message.includes('deprecated')
       );
       expect(warnings.length).toBeGreaterThan(0);
-      expect(warnings[0]?.message).toMatch(/httpclose/);
+      expect(warnings[0]?.message).toMatch(/accept-invalid-http-request/);
     });
 
     it('emits warning for a deprecated action', () => {
@@ -627,10 +627,10 @@ describe('ValidationProvider', () => {
       expect(d).toHaveLength(0);
     });
 
-    it('option httpclose emits deprecation warning (deprecated since 1.5)', () => {
+    it('option httpclose is current, with no deprecation warning', () => {
       const d = validate('backend web\n    option httpclose\n', v)
-        .filter((diag) => diag.severity === DiagnosticSeverity.Warning);
-      expect(d.length).toBeGreaterThan(0);
+        .filter((diag) => diag.message.includes('httpclose'));
+      expect(d).toHaveLength(0);
     });
   });
 

@@ -21,9 +21,14 @@ export function uriToPath(uri: string): string | undefined {
 }
 
 function isFile(absolutePath: string): boolean {
-  // Existence probe only; missingFileRule confines candidates to the config directory and workspace roots.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
-  return fs.statSync(absolutePath, { throwIfNoEntry: false })?.isFile() ?? false;
+  try {
+    // Existence probe only; missingFileRule confines candidates to the config directory and workspace roots.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    return fs.statSync(absolutePath, { throwIfNoEntry: false })?.isFile() ?? false;
+  } catch {
+    // EACCES (a file below /etc/haproxy/private, say): not accessible, so not found.
+    return false;
+  }
 }
 
 function realPath(absolutePath: string): string | undefined {

@@ -38,6 +38,15 @@
       "kind": "haproxy"
     },
     {
+      "repository": "haproxytech/dataplaneapi",
+      "revision": "f8f802b544cf0783b17bb8e8c41d2ba63ee742d6",
+      "license": "Apache-2.0 (fetched only, not redistributed)",
+      "include": "^e2e/.*/(?!spoefile)[^/]+\\.cfg$",
+      "limit": 100,
+      "kind": "haproxy",
+      "version": "3.5"
+    },
+    {
       "repository": "haproxytech/kubernetes-ingress",
       "revision": "e3c1ed0ba83c3996042355dab2202d169d7b1b18",
       "license": "Apache-2.0",

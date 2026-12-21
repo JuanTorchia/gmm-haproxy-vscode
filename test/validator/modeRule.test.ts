@@ -31,6 +31,31 @@ describe('mode conflict rule', () => {
     expect(modeDiags('defaults\n    mode tcp\nfrontend f\n    http-request deny\n')).toHaveLength(1);
   });
 
+  it('applies the mode of a named defaults section used implicitly', () => {
+    expect(modeDiags('defaults tcpdef\n    mode tcp\nfrontend f\n    http-request deny\n')).toHaveLength(1);
+  });
+
+  it('takes the mode from the last defaults section above each proxy', () => {
+    const text = [
+      'defaults',
+      '    mode http',
+      'frontend web',
+      '    http-request deny',
+      'defaults',
+      '    mode tcp',
+      'frontend db',
+      '    tcp-request content accept',
+    ].join('\n');
+    expect(modeDiags(text)).toHaveLength(0);
+    expect(modeDiags(`${text}\n    http-request deny\n`).map((d) => d.range.start.line)).toEqual([8]);
+  });
+
+  it('follows the from chain between defaults sections', () => {
+    const text = 'defaults base\n    mode tcp\ndefaults child from base\n    timeout client 5s\n';
+    expect(modeDiags(`${text}frontend f\n    http-request deny\n`)).toHaveLength(1);
+    expect(modeDiags(`${text}frontend f from child\n    http-request deny\n`)).toHaveLength(1);
+  });
+
   it('accepts a directive matching the section mode', () => {
     expect(modeDiags('frontend f\n    mode http\n    http-request deny\n')).toHaveLength(0);
     expect(modeDiags('backend b\n    mode tcp\n    persist rdp-cookie\n')).toHaveLength(0);

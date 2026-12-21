@@ -1,8 +1,15 @@
 import { Diagnostic } from 'vscode-languageserver/node';
-import { HaproxyDirective } from '../../parser/ast';
+import { HaproxyDirective, HaproxyDocument } from '../../parser/ast';
 import { ActionRulesets } from '../../data/actions';
 import { ACTION_CATALOG } from '../../registry/upstreamKeywords';
-import { RuleContext, ruleError, ruleWarning } from './shared';
+import { VersionRegistry } from '../../registry/versionRegistry';
+import { RuleContext, StickCounterLimit, ruleError, ruleWarning } from './shared';
+
+/** Counters allocated without `tune.stick-counters` (MAX_SESS_STKCTR), and the only ones before 2.8. */
+const DEFAULT_STICK_COUNTERS = 3;
+const STICK_COUNTERS_SINCE = '2.8';
+const STICK_COUNTERS = 'tune.stick-counters';
+const TRACK_SC = /^track-sc(\d{1,3})$/;
 
 /**
  * Maps a fully-resolved directive name (e.g. "tcp-request connection") to the
@@ -37,7 +44,14 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
 
   const actionName = stripParens(actionArg.value.toLowerCase());
   if (actionName.startsWith('lua.')) return [];
-  const action = ACTION_CATALOG.find((a) => a.name === actionName);
+  const counter = TRACK_SC.exec(actionName);
+  if (counter) {
+    const message = trackScProblem(actionName, Number(counter[1]), context);
+    if (message) return [ruleError(actionArg.range, message)];
+  }
+  // track-sc3 and above only exist when tune.stick-counters allocates them; they behave as track-sc0.
+  const lookupName = counter && Number(counter[1]) >= DEFAULT_STICK_COUNTERS ? 'track-sc0' : actionName;
+  const action = ACTION_CATALOG.find((a) => a.name === lookupName);
 
   if (!action) {
     return [ruleError(actionArg.range, `Unknown ${resolvedName} action '${actionArg.value}'.`)];
@@ -59,4 +73,38 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
 function stripParens(raw: string): string {
   const idx = raw.indexOf('(');
   return idx === -1 ? raw : raw.slice(0, idx);
+}
+
+/**
+ * Reads how many stick counters a config allocates, for checking `track-sc<N>` actions.
+ *
+ * @param doc - The parsed document.
+ * @param registry - Registry used for version comparisons.
+ * @param version - HAProxy version being validated against.
+ * @returns The limit, or undefined when the document has no `global` section or sets it from the environment.
+ */
+export function stickCounterLimit(
+  doc: HaproxyDocument,
+  registry: VersionRegistry,
+  version: string
+): StickCounterLimit | undefined {
+  if (registry.compareVersions(version, STICK_COUNTERS_SINCE) < 0) return { count: DEFAULT_STICK_COUNTERS, explicit: false };
+  const globals = doc.sections.filter((s) => s.type === 'global');
+  if (globals.length === 0) return undefined;
+  const setting = globals.flatMap((s) => s.directives).filter((d) => d.keyword.value === STICK_COUNTERS).pop();
+  if (!setting) return { count: DEFAULT_STICK_COUNTERS, explicit: false };
+  const count = Number(setting.args[0]?.value);
+  return Number.isInteger(count) ? { count, explicit: true } : undefined;
+}
+
+function trackScProblem(actionName: string, index: number, context: RuleContext): string | undefined {
+  const limit = context.stickCounters;
+  if (!limit || index < limit.count) return undefined;
+  if (context.registry.compareVersions(context.version, STICK_COUNTERS_SINCE) < 0) {
+    return `'${actionName}' is not available in HAProxy ${context.version}, which tracks track-sc0 to ` +
+      `track-sc${DEFAULT_STICK_COUNTERS - 1} only; '${STICK_COUNTERS}' exists since HAProxy ${STICK_COUNTERS_SINCE}.`;
+  }
+  const current = limit.explicit ? `${limit.count}` : `${limit.count} (the default)`;
+  return `'${actionName}' needs at least ${index + 1} stick counters, but '${STICK_COUNTERS}' is ${current}. ` +
+    `Raise '${STICK_COUNTERS}' in the global section or use track-sc0 to track-sc${limit.count - 1}.`;
 }

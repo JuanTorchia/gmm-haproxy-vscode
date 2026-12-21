@@ -24,6 +24,7 @@
     "section:http-hardening": "3.5",
     "section:log-forward": "2.4",
     "section:log-profile": "3.1",
+    "section:loggers": "3.5",
     "section:mailers": "2.4",
     "section:peers": "2.4",
     "section:program": "2.4",
@@ -3211,6 +3212,22 @@
         "description": "Enable HTTP compression.",
         "chapter": "4.2"
       },
+      "compression direction": {
+        "since": "2.8",
+        "deprecated": "3.4",
+        "sections": [
+          "defaults",
+          "frontend",
+          "listen",
+          "backend"
+        ],
+        "contexts": [
+          "http"
+        ],
+        "signature": "compression direction <direction>",
+        "description": "Makes haproxy able to compress both requests and responses.",
+        "chapter": "4.2"
+      },
       "cookie": {
         "since": "2.4",
         "sections": [
@@ -4205,7 +4222,7 @@
       },
       "option accept-invalid-http-request": {
         "since": "2.4",
-        "lastDocumented": "3.0",
+        "deprecated": "3.1",
         "sections": [
           "defaults",
           "frontend",
@@ -4220,7 +4237,7 @@
       },
       "option accept-invalid-http-response": {
         "since": "2.4",
-        "lastDocumented": "3.0",
+        "deprecated": "3.1",
         "sections": [
           "defaults",
           "listen",
@@ -6654,6 +6671,14 @@
         "since": "3.1",
         "signature": "on <step> [drop] [format <fmt>] [sd <sd_fmt>]",
         "description": "Override the log-format string normally used to build the log line at <step> logging step.",
+        "chapter": "8.3.5"
+      }
+    },
+    "section:loggers": {
+      "log": {
+        "since": "3.5",
+        "signature": "log <target> [len <length>] [format <format>] [sample <ranges>:<sample_size>] <facility> [<level> [<minlevel>]]",
+        "description": "Declare an individual log endpoint, refer to \"log\" directive under proxy section for directive usage.",
         "chapter": "8.3.5"
       }
     },

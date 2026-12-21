@@ -34,11 +34,12 @@ export class HoverProvider {
         // Try combined "keyword arg[0]" first (e.g. "option httplog", "no option http-server-close")
         const firstArg = target.directive.args[0]?.value.toLowerCase();
         const combinedName = firstArg ? `${kwName} ${firstArg}` : null;
+        const sectionType = target.section.type;
         const def =
-          (combinedName ? this.registry.getDirective(combinedName, this.version) : undefined) ??
-          this.registry.getDirective(kwName, this.version);
+          (combinedName ? this.registry.getDirective(combinedName, this.version, sectionType) : undefined) ??
+          this.registry.getDirective(kwName, this.version, sectionType);
         if (!def) return null;
-        const isDeprecated = this.registry.isDeprecated(def.name, this.version);
+        const isDeprecated = this.registry.isDeprecated(def.name, this.version, sectionType);
         return {
           contents: { kind: MarkupKind.Markdown, value: buildDirectiveContent(def, target.section, isDeprecated) },
           range: toRange(target.directive.keyword.range),

@@ -8,6 +8,42 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+## [0.15.4] — 2026-12-20
+
+### Fixed
+- The language server no longer stops when a config references an ACL or map file below a directory the user cannot read (`acl blocked src -f /etc/haproxy/private/blocked.lst`), or when the workspace holds configs it can list but not open (a workspace rooted at `/` or `/etc`). Such files are treated as not found, and diagnostics keep coming for every open file.
+
+## [0.15.3] — 2026-12-20
+
+### Fixed
+- Keywords HAProxy refuses to load are now errors that name the release that removed them and what to use instead, on every version from that release on: `option forceclose`, `option http-tunnel`, `option http_proxy`, `nbproc` and `tune.chksize` (2.5), `bind-process` (2.7), `monitor-net` (2.3), the proxy-level `grace` (2.5) and the rest of HAProxy's own removed-keyword list (`block`, `redispatch`, `reqallow`, `rspdeny`, `appsession`, …). They used to be only "deprecated" warnings or a bare "Unknown directive".
+- The `loggers` section of HAProxy 3.5 is recognized instead of reporting "Unknown directive".
+- `track-sc3` and higher are accepted when `tune.stick-counters` allocates them; a counter above that limit is an error that names the setting to raise.
+- `http-after-response del-acl` is accepted from HAProxy 2.8, where HAProxy accepts it.
+- An HTTP-only `option` such as `option httpclose` in a TCP section is a warning instead of an error: HAProxy ignores it and loads the config.
+
+## [0.15.2] — 2026-12-19
+
+### Fixed
+- Unit-less timeouts of 100 or more (such as `timeout client 50000` in Debian's default `haproxy.cfg` and the upstream examples) are valid millisecond values and no longer get a warning that suggested `50000s`, about 14 hours. Values below 100, such as `timeout connect 5`, still warn and now offer both `5s` and `5ms`.
+- `option httpclose`, `errorloc`, `tune.ssl.default-dh-param` and the `npn` server option are no longer reported as deprecated: the HAProxy manuals document them as current. The `option forceclose` quick fix now replaces it with `option httpclose`, its documented successor, instead of `option http-server-close`.
+- `option accept-invalid-http-request` / `-response` are reported as deprecated since HAProxy 3.1 in favour of `option accept-unsafe-violations-in-http-request` / `-response`, instead of "no longer documented". `compression direction` is reported as deprecated from HAProxy 3.4, as the manual marks it.
+- `# region` / `# endregion` comment pairs fold, nested pairs included.
+
+## [0.15.1] — 2026-12-18
+
+### Fixed
+- A proxy now takes its mode from the `defaults` section it actually inherits: the last one above it (named or not) or the one named with `from`, following `defaults child from base` chains. A config with an HTTP `defaults` and frontend followed by a TCP `defaults` and frontend no longer reports a false "requires HTTP mode" error, and completion, hover "Current mode" and the HSTS check use the same mode.
+
+## [0.15.0] — 2026-12-17
+
+### Added
+- Warning when a named `defaults` section is used both through `from` and implicitly in the same file, as HAProxy 2.6+ reports at startup.
+
+### Fixed
+- A named `defaults` section that a following `frontend`, `backend` or `listen` inherits implicitly is no longer reported as never referenced, including across split configs.
+- `trace` inside a `traces` section (HAProxy 3.1+) is no longer marked as deprecated in diagnostics, hover and completion. Keywords that a special section shares with `global` or a proxy now use that section's own definition.
+
 ## [0.14.2] — 2026-12-16
 
 ### Fixed

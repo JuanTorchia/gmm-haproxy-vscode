@@ -606,6 +606,7 @@ All snippets use tabstops `${1:placeholder}` for every variable field.
 | `program` | External program management |
 | `http-errors` | Custom HTTP error pages |
 | `cache` | HTTP response cache configuration |
+| `loggers` | Named groups of log targets, referenced with `log to` (3.5+) |
 
 ## Validation Rules (key)
 Severities below are what the validator actually emits. Keep this list and the code in sync in both directions —
@@ -618,10 +619,13 @@ if a rule ships with a different severity than documented here, one of the two i
 | Directive not yet available in selected version | Error — "may be available since X" | `validator.ts` |
 | Directive deprecated in selected version | Warning + migration hint | `rules/deprecationRule.ts` |
 | Unknown action sub-keyword (e.g. `http-request <action>`) | Error | `rules/actionRule.ts` |
+| `track-sc<N>` beyond the counters `tune.stick-counters` allocates (default 3; not checked without a `global` section) | Error | `rules/actionRule.ts` |
+| Keyword the selected version refuses (`removed` in `data/`, e.g. `nbproc` since 2.5) — "removed in X" + replacement | Error | `validator.ts`, `rules/sectionRule.ts` |
 | `mode tcp` + HTTP-only directive in same section (not in `defaults`, nor after `tcp-request content switch-mode http`) | Error | `rules/modeRule.ts` |
+| `mode tcp` + HTTP-only `option` (HAProxy ignores it with a warning and loads the config) | Warning | `rules/modeRule.ts` |
 | `mode http` + TCP-only directive in same section | Error | `rules/modeRule.ts` |
 | Timeout value HAProxy cannot parse | Error | `rules/timeoutRule.ts` |
-| Timeout value written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |
+| Timeout value below 100 written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |
 | Port out of range (< 1 or > 65535) | Error | `rules/portRule.ts` |
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | HAPEE `update` line: missing `id`/`url` or a keyword without its value | Error | `rules/updateRule.ts` |
@@ -655,7 +659,8 @@ files with neither `global` nor `defaults` are treated as fragments for the time
 A unit-less timeout is a **warning, not an error**, on purpose: `timeout connect 5` is valid HAProxy that loads
 fine, it just means 5 milliseconds rather than the 5 seconds the author almost certainly intended. Erroring on
 config that HAProxy accepts would break Rule 3 in PART V — severity has to track "will this load?", and the
-message carries the real intent.
+message carries the real intent. Only values below 100 are flagged: `timeout client 50000` (Debian's default
+config, the upstream examples) is a deliberate 50 s written in milliseconds, and suggesting `50000s` would be harmful.
 
 Arity is checked only for directives annotated with `minArgs` / `maxArgs` in `data/`, and only in proxy and
 global sections. An unannotated directive is never checked — a false "missing argument" on a valid production

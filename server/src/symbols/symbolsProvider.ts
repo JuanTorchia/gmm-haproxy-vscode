@@ -28,6 +28,7 @@ const SECTION_SYMBOL_KIND: Record<SectionType, SymbolKind> = {
   'fcgi-app': SymbolKind.Module,
   healthcheck: SymbolKind.Module,
   'http-hardening': SymbolKind.Module,
+  loggers: SymbolKind.Module,
   unknown:      SymbolKind.Module,
 };
 

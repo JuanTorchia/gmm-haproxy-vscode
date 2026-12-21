@@ -1,7 +1,7 @@
 import { SectionType } from '../parser/ast';
 import { DIRECTIVES } from '../data/directives';
 import { GLOBAL_DIRECTIVES } from '../data/global';
-import { SPECIAL_SECTION_DIRECTIVES } from '../data/special-sections';
+import { SPECIAL_SECTION_DIRECTIVES, SpecialSectionDef } from '../data/special-sections';
 import { matrixToSections } from '../data/types';
 import { UPSTREAM_DIRECTIVES, UPSTREAM_SECTION_DIRECTIVES } from './upstreamKeywords';
 
@@ -50,12 +50,28 @@ export const VERSION_EOL: Record<string, string> = {
   '3.1': '2026-01',
 };
 
+function fromSpecialSection(d: SpecialSectionDef): DirectiveDefinition {
+  return {
+    name: d.name,
+    sections: [...d.sections],
+    description: d.description,
+    signature: d.signature,
+    sinceVersion: d.since,
+    deprecatedSinceVersion: d.deprecated,
+    removedInVersion: d.removed,
+    migration: d.migration,
+    docsUrl: d.docsUrl,
+  };
+}
+
 /**
  * Registry that resolves directive definitions against a specific HAProxy version.
  * Uses the canonical DIRECTIVES list from server/src/data/directives.ts.
  */
 export class VersionRegistry {
   private readonly cache = new Map<string, Map<string, DirectiveDefinition>>();
+  /** Per version, the special sections' own definitions keyed by `<section>/<name>`. */
+  private readonly sectionCache = new Map<string, Map<string, DirectiveDefinition>>();
 
   /** Returns all directives valid for a given version as a name→definition map. */
   getDirectives(version: string): Map<string, DirectiveDefinition> {
@@ -120,17 +136,7 @@ export class VersionRegistry {
         };
         map.set(key, merged);
       } else {
-        map.set(key, {
-          name: d.name,
-          sections: [...d.sections],
-          description: d.description,
-          signature: d.signature,
-          sinceVersion: d.since,
-          deprecatedSinceVersion: d.deprecated,
-          removedInVersion: d.removed,
-          migration: d.migration,
-          docsUrl: d.docsUrl,
-        });
+        map.set(key, fromSpecialSection(d));
       }
     }
 
@@ -138,9 +144,39 @@ export class VersionRegistry {
     return map;
   }
 
-  /** Returns a single directive by name for a given version, or undefined. */
-  getDirective(name: string, version: string): DirectiveDefinition | undefined {
-    return this.getDirectives(version).get(name.toLowerCase());
+  /**
+   * Looks up a single directive.
+   *
+   * @param name - Directive name, case-insensitive.
+   * @param version - HAProxy version to resolve against.
+   * @param section - Section the directive is written in. A special section that defines the name
+   *   itself (`trace` in `traces`) gets that definition instead of its global or proxy namesake.
+   * @returns The definition, listing every section the name is valid in, or undefined if unknown.
+   */
+  getDirective(name: string, version: string, section?: SectionType): DirectiveDefinition | undefined {
+    const key = name.toLowerCase();
+    const own = section && this.getSectionDefinitions(version).get(`${section}/${key}`);
+    return own ?? this.getDirectives(version).get(key);
+  }
+
+  private getSectionDefinitions(version: string): Map<string, DirectiveDefinition> {
+    const resolved = this.resolveVersion(version);
+    const cached = this.sectionCache.get(resolved);
+    if (cached) return cached;
+
+    const merged = this.getDirectives(resolved);
+    const map = new Map<string, DirectiveDefinition>();
+    for (const d of [...SPECIAL_SECTION_DIRECTIVES, ...UPSTREAM_SECTION_DIRECTIVES]) {
+      if (this.compareVersions(resolved, d.since) < 0) continue;
+      if (d.removed && this.compareVersions(resolved, d.removed) >= 0) continue;
+      const name = d.name.toLowerCase();
+      const own = fromSpecialSection(d);
+      const shared = merged.get(name);
+      const definition = { ...own, sections: shared?.sections ?? own.sections, docsUrl: own.docsUrl ?? shared?.docsUrl };
+      for (const section of d.sections) map.set(`${section}/${name}`, definition);
+    }
+    this.sectionCache.set(resolved, map);
+    return map;
   }
 
   /**
@@ -149,13 +185,23 @@ export class VersionRegistry {
    *
    * @param name - Directive name, case-insensitive.
    * @param version - HAProxy version to check against.
+   * @param section - When given, only a removed directive that was valid in this section matches
+   *   (the proxy `grace` was removed while the global `grace` lives on).
    * @returns The removal version and migration hint, or undefined if the name was never removed.
    */
-  getRemovedDirective(name: string, version: string): RemovedDirective | undefined {
+  getRemovedDirective(name: string, version: string, section?: SectionType): RemovedDirective | undefined {
     const resolved = this.resolveVersion(version);
     const key = name.toLowerCase();
-    const match = [...DIRECTIVES, ...GLOBAL_DIRECTIVES, ...SPECIAL_SECTION_DIRECTIVES].find(
-      (d) => d.name.toLowerCase() === key && d.removed && this.compareVersions(resolved, d.removed) >= 0
+    const removed = [
+      ...[...DIRECTIVES, ...GLOBAL_DIRECTIVES].map((d) => ({ ...d, sections: matrixToSections(d.sections) })),
+      ...SPECIAL_SECTION_DIRECTIVES,
+    ];
+    const match = removed.find(
+      (d) =>
+        d.name.toLowerCase() === key &&
+        d.removed &&
+        this.compareVersions(resolved, d.removed) >= 0 &&
+        (!section || d.sections.includes(section))
     );
     if (!match?.removed) return undefined;
     return { name: match.name, removedInVersion: match.removed, migration: match.migration };
@@ -166,9 +212,14 @@ export class VersionRegistry {
     return this.getDirectives(version).has(name.toLowerCase());
   }
 
-  /** True if the directive is deprecated (but not yet removed) in this version. */
-  isDeprecated(name: string, version: string): boolean {
-    const def = this.getDirective(name, version);
+  /**
+   * @param name - Directive name, case-insensitive.
+   * @param version - HAProxy version to check against.
+   * @param section - Section the directive is written in; see {@link getDirective}.
+   * @returns Whether the directive is deprecated (but not yet removed) in this version.
+   */
+  isDeprecated(name: string, version: string, section?: SectionType): boolean {
+    const def = this.getDirective(name, version, section);
     if (!def?.deprecatedSinceVersion) return false;
     return this.compareVersions(version, def.deprecatedSinceVersion) >= 0;
   }
