@@ -8,6 +8,9 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+### Added
+- Maintainers can explicitly publish a fresh `major.minor.patch` version to the pre-release channel on both VS Code Marketplace and Open VSX. The manual workflows require `main`, the exact manifest version, an exact confirmation phrase and a registry channel check; stable tag releases keep their existing path.
+
 ## [0.15.5] — 2026-12-21
 
 ### Fixed

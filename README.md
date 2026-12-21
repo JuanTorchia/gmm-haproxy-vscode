@@ -276,6 +276,14 @@ Selecting a version that has reached end of life adds a warning diagnostic to th
 code --install-extension gmm.gmm-haproxy-vscode
 ```
 
+**Opt into beta builds:** open the extension's page in your editor, use the
+Install button dropdown (or the extension gear after installation), and choose
+**Install Pre-Release Version** / **Switch to Pre-Release Version**. This works
+with VS Code Marketplace and with Open VSX clients that expose VS Code's
+pre-release control. Choose **Switch to Release Version** to return to stable.
+Beta builds use the same extension ID and settings; they are published only for
+changes that need early feedback, so a beta may not always be available.
+
 The JetBrains plugin runs this extension's language server, so validation and
 documentation stay aligned across both editors. It requires a compatible
 Node.js installation. Source: [gmm-haproxy-jetbrains](https://github.com/JuanTorchia/gmm-haproxy-jetbrains).

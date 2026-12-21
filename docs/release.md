@@ -1,11 +1,12 @@
 # Release and Changelog Policy
 
-This project publishes to two public surfaces:
+This project publishes to three public surfaces:
 
 - GitHub Releases, for maintainers and contributors.
 - VS Code Marketplace, for extension users.
+- Open VSX, for VSCodium, Gitpod, Eclipse Theia, and compatible clients.
 
-Both surfaces must be consistent with `CHANGELOG.md`.
+All surfaces must be consistent with `CHANGELOG.md`.
 
 ## Changelog Rules
 
@@ -118,6 +119,62 @@ Do not publish unless all checks pass:
 Publishing must happen from GitHub Actions, not from a local machine.
 
 The Marketplace publisher must have a trusted publishing policy for this repository and `.github/workflows/publish.yml`. The workflow requests a short-lived OIDC token and must not fall back to `VSCE_PAT`.
+
+## Pre-Release Channel
+
+Pre-releases use the official channel marker carried inside the VSIX. They do
+not use SemVer suffixes: VS Code Marketplace accepts only
+`major.minor.patch`, and a version number cannot be reused between stable and
+pre-release. `vsce package --pre-release` plus
+`vsce publish --pre-release` serves Marketplace; Open VSX uses the equivalent
+`ovsx publish --pre-release` support. Both CLIs are pinned in the workflows.
+
+The stable path remains tag-only. A `vX.Y.Z` push still runs the same stable
+commands in `.github/workflows/publish.yml` and
+`.github/workflows/publish-openvsx.yml`; manual Marketplace runs can only be
+pre-release, and manual Open VSX runs require choosing `pre-release` rather
+than the default `stable-backfill`.
+
+Before the first beta for a change:
+
+1. Merge the user-visible change and its changelog entry to `main` with a fresh
+   `package.json` version. Do not create a tag.
+2. Pick a version higher than the latest stable in both registries. It must be
+   unused, plain `major.minor.patch`; never use `-beta`, `-rc`, or build metadata.
+3. Run both workflows from `main`, substituting the same version in every field:
+
+   ```bash
+   gh workflow run publish.yml --ref main \
+     -f version=X.Y.Z \
+     -f 'confirmation=publish X.Y.Z as pre-release'
+   gh workflow run publish-openvsx.yml --ref main \
+     -f channel=pre-release \
+     -f version=X.Y.Z \
+     -f 'confirmation=publish X.Y.Z as pre-release'
+   ```
+
+4. Verify both runs and the version pages. A partial failure is safe to rerun:
+   the guard accepts an existing version only when it is already on the
+   requested channel, and both publishers skip that same-channel duplicate.
+
+The guard fails before credentials are requested when the workflow is not on
+`main`, the version differs from `package.json`, the confirmation is not exact,
+the version already exists on the other channel, or a new beta is not newer
+than stable. Marketplace reuses the existing `marketplace` environment and
+Azure OIDC variables. Open VSX reuses its trusted-publisher OIDC identity; no
+long-lived Open VSX token is stored.
+
+Do not publish an unchanged build merely to create the channel. For the current
+stable `0.15.5`, the exact next trigger is the first merged improvement with a
+fresh version above `0.15.5`, followed by the two commands above. A later
+stable release must use another unused version; opted-in users follow VS Code's
+normal highest-version update behavior.
+
+Primary references:
+
+- [VS Code: Pre-release extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#pre-release-extensions)
+- [Open VSX CLI: publish and trusted publishing](https://github.com/eclipse-openvsx/openvsx/blob/main/cli/README.md#publish-extensions)
+- [Open VSX CLI `--pre-release` implementation](https://github.com/eclipse-openvsx/openvsx/blob/main/cli/src/publish.ts)
 
 ## Demo Visuals
 
