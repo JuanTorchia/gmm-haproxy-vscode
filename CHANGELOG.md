@@ -11,6 +11,12 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 ### Added
 - Maintainers can explicitly publish a fresh `major.minor.patch` version to the pre-release channel on both VS Code Marketplace and Open VSX. The manual workflows require `main`, the exact manifest version, an exact confirmation phrase and a registry channel check; stable tag releases keep their existing path.
 
+### Changed
+- The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
+
+### Security
+- Updated the transitive development dependencies `parse5` and `semver` to patched releases so the root `npm audit --audit-level=high` gate passes after newly disclosed denial-of-service advisories.
+
 ## [0.15.5] — 2026-12-21
 
 ### Fixed
