@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Fresh package.json version to publish as pre-release (major.minor.patch)
+        required: true
+      confirmation:
+        description: Type "publish X.Y.Z as pre-release"
+        required: true
 
 jobs:
   publish:
@@ -21,6 +29,16 @@ jobs:
         with:
           node-version: '24.x'
           cache: 'npm'
+
+      - name: Validate release channel and version
+        env:
+          RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && 'pre-release' || 'stable' }}
+          RELEASE_TRIGGER: ${{ github.event_name == 'workflow_dispatch' && 'manual' || 'tag' }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+          RELEASE_REGISTRY: marketplace
+        run: node scripts/validate-release-channel.cjs
 
       - name: Install root dependencies
         run: npm ci
@@ -58,7 +76,12 @@ jobs:
         run: xvfb-run -a npm run test:integration
 
       - name: Package extension
+        if: github.event_name == 'push'
         run: npx vsce package --no-dependencies
+
+      - name: Package pre-release extension
+        if: github.event_name == 'workflow_dispatch'
+        run: npx vsce package --pre-release --no-dependencies --out extension.vsix
 
       - name: Inspect package contents
         run: npm run package:check
@@ -71,13 +94,20 @@ jobs:
           allow-no-subscriptions: true
 
       - name: Publish to Marketplace
+        if: github.event_name == 'push'
         run: npx @vscode/vsce publish --azure-credential --no-dependencies --skip-duplicate
 
+      - name: Publish pre-release to Marketplace
+        if: github.event_name == 'workflow_dispatch'
+        run: npx @vscode/vsce publish --azure-credential --packagePath extension.vsix --pre-release --skip-duplicate
+
       - name: Extract version from tag
+        if: github.event_name == 'push'
         id: version
         run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
+        if: github.event_name == 'push'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

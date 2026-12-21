@@ -1,16 +1,31 @@
 name: Publish to Open VSX
 
 # Separate from the Marketplace workflow so an Open VSX outage never blocks a
-# Marketplace release. Manual runs publish an existing tag (backfills).
+# Marketplace release. Manual runs either backfill a stable tag or explicitly
+# publish main as a pre-release.
 on:
   push:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
-      tag:
-        description: Existing release tag to publish (for example v0.5.0)
+      channel:
+        description: Publication mode
         required: true
+        type: choice
+        default: stable-backfill
+        options:
+          - stable-backfill
+          - pre-release
+      tag:
+        description: Existing tag for stable-backfill; leave empty for pre-release
+        required: false
+      version:
+        description: Fresh package.json version for pre-release; leave empty for stable-backfill
+        required: false
+      confirmation:
+        description: For pre-release, type "publish X.Y.Z as pre-release"
+        required: false
 
 permissions:
   contents: read
@@ -23,13 +38,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'stable-backfill' && inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: '24.x'
           cache: 'npm'
+
+      - name: Validate release channel and version
+        env:
+          RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'pre-release' && 'pre-release' || 'stable' }}
+          RELEASE_TRIGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'pre-release' && 'manual' || github.event_name == 'workflow_dispatch' && 'stable-backfill' || 'tag' }}
+          RELEASE_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'stable-backfill' && inputs.tag || github.ref }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+          RELEASE_REGISTRY: open-vsx
+        run: node scripts/validate-release-channel.cjs
 
       - name: Install dependencies
         run: |
@@ -41,10 +66,20 @@ jobs:
         run: npm run test:unit
 
       - name: Package extension
+        if: github.event_name == 'push' || inputs.channel == 'stable-backfill'
         run: npx vsce package --no-dependencies --out extension.vsix
+
+      - name: Package pre-release extension
+        if: github.event_name == 'workflow_dispatch' && inputs.channel == 'pre-release'
+        run: npx vsce package --pre-release --no-dependencies --out extension.vsix
 
       - name: Inspect package contents
         run: npm run package:check
 
       - name: Publish
+        if: github.event_name == 'push' || inputs.channel == 'stable-backfill'
         run: npx --yes ovsx@1.2.0 publish --trusted-publishing --packagePath extension.vsix --skip-duplicate
+
+      - name: Publish pre-release
+        if: github.event_name == 'workflow_dispatch' && inputs.channel == 'pre-release'
+        run: npx --yes ovsx@1.5.0 publish --trusted-publishing --packagePath . --pre-release --no-dependencies --skip-duplicate
