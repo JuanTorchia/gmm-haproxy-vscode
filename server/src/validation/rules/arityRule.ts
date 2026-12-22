@@ -39,7 +39,9 @@ export function arityRule(directive: HaproxyDirective, context: RuleContext): Di
   const args = directive.args.slice(nameWordsInArgs);
   const usage = `Usage: ${definition.signature}`;
 
-  if (minArgs !== undefined && args.length < minArgs) {
+  // `no log` takes no target: inverting a keyword drops its arguments.
+  const invertedAway = context.inverted && definition.invertible === true;
+  if (minArgs !== undefined && args.length < minArgs && !invertedAway) {
     const required = definition.requiredArgs ?? [];
     const missing = required.slice(args.length);
     const message = required.length > 0

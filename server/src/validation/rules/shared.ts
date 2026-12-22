@@ -16,6 +16,8 @@ export interface RuleContext {
   readonly resolvedName: string;
   /** The registry definition the directive resolved to. */
   readonly definition: DirectiveDefinition;
+  /** Whether the line starts with `no`, which HAProxy only accepts on invertible keywords. */
+  readonly inverted: boolean;
   /** Type of the section the directive appears in. */
   readonly sectionType: SectionType;
   /** Effective mode of that section, inherited from `defaults` when not set locally. */

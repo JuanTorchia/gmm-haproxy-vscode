@@ -53,6 +53,46 @@
       "include": "^deploy/tests/e2e/.*/config/.*\\.ya?ml$",
       "limit": 80,
       "kind": "kubernetes"
+    },
+    {
+      "repository": "prometheus-up-and-running/examples",
+      "revision": "6f6abdfec1b08a27a7ee65128e08d32e15bb88fe",
+      "license": "Apache-2.0 (fetched only, not redistributed)",
+      "include": "^10/10-3-haproxy\\.cfg$",
+      "limit": 1,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "haproxytech/kubernetes-ingress",
+      "revision": "e6ec0d3c6ccb2aa4e3ddbc19bd98c2063d204ac2",
+      "license": "Apache-2.0 (fetched only, not redistributed)",
+      "include": "^fs/usr/local/etc/haproxy/haproxy\\.cfg$",
+      "limit": 1,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "hanswolff/rag-mse",
+      "revision": "5330dcb79cf6f3823a23500355d4ddfb1a7815f9",
+      "license": "Apache-2.0 (fetched only, not redistributed)",
+      "include": "^haproxy\\.cfg\\.example$",
+      "limit": 1,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "endocode/jenkins-failover-demo",
+      "revision": "f25e166a78c8f87b4313dfd3727319f7f7788954",
+      "license": "MIT (fetched only, not redistributed)",
+      "include": "^haproxy/haproxy\\.cfg_template$",
+      "limit": 1,
+      "kind": "haproxy"
+    },
+    {
+      "repository": "i-jw/vertex-ai-claude-load-balancer",
+      "revision": "deeed47ad9d496830569f283394a986b1ab32b1e",
+      "license": "NOASSERTION (fetched only, not redistributed)",
+      "include": "^haproxy\\.cfg\\.claude$",
+      "limit": 1,
+      "kind": "haproxy"
     }
   ]
 }

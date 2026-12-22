@@ -210,6 +210,7 @@ export class ValidationProvider {
     const context: RuleContext = {
       resolvedName: def.name,
       definition: def,
+      inverted: directive.keyword.value.toLowerCase() === 'no' && target !== directive,
       sectionType: section.type,
       sectionMode: section.mode,
       version: this.version,
