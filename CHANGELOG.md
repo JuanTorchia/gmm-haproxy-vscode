@@ -14,6 +14,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 ### Changed
 - The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
 
+### Fixed
+- `no log` no longer reports "'log' requires an address or 'global'". A `log` line without a target is still an error.
+- A frontend directive in a `backend`, or a backend directive in a `frontend`, is a warning instead of an error when HAProxy ignores it and loads the config: `option httplog`, `option tcplog`, `timeout client`, `bind`, `monitor-uri` or `use_backend` in a backend, `balance` or `timeout server` in a frontend. `unique-id-header` in a backend is not reported, as in HAProxy. What HAProxy refuses is still an error: `server` in a frontend, `bind` in `defaults`, and, from HAProxy 3.2 on, on/off options such as `option dontlognull` in a backend.
+- `tcp-request content capture` in a backend is an error, because HAProxy does not load it.
+
 ### Security
 - Updated the transitive development dependencies `parse5` and `semver` to patched releases so the root `npm audit --audit-level=high` gate passes after newly disclosed denial-of-service advisories.
 

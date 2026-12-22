@@ -30,7 +30,7 @@ Returns at most `MAX_DIAGNOSTICS` (100) diagnostics to prevent flooding slow con
 
 4. **Deprecated directive** (`Warning`) — the directive has `deprecatedSinceVersion` ≤ current version. Still works in HAProxy but generates a warning in the editor.
 
-5. **Wrong section** (`Error`) — the directive's `sections` array does not include the current section type. Example: `use_backend` in a `backend` section.
+5. **Wrong section** (`Error`) — the directive's `sections` array does not include the current section type. Example: `server` in a `frontend` section. A frontend directive in a `backend`, or the reverse, is a `Warning` when HAProxy ignores it and loads the config; `server/src/data/proxy-capability.ts` lists the ones it refuses.
 
 6. **Mode mismatch** (`Error`) — directive has `httpOnly: true` but the section is in `mode tcp`, or `tcpOnly: true` but section is in `mode http`.
 
@@ -43,7 +43,8 @@ All messages follow the pattern: *what is wrong* + *how to fix it*.
 | Unknown directive | Error | `Unknown directive 'reqtimeout'. It may be available since HAProxy 2.4.` |
 | Removed directive | Error | `'reqrep' was removed in HAProxy 2.1 and is not accepted by HAProxy 3.2. Use 'http-request replace-header', 'replace-path' or 'replace-uri' instead.` |
 | Deprecated | Warning | `'redispatch' is deprecated since HAProxy 2.4. Use 'option redispatch' instead.` |
-| Wrong section | Error | `'use_backend' is not valid in a 'backend' section. Valid sections: defaults, frontend, listen.` |
+| Wrong section | Error | `'server' is not valid in a 'frontend' section. Valid sections: listen, backend.` |
+| Directive of the other proxy type | Warning | `'use_backend' is ignored because a 'backend' section has no frontend capability. Remove it or move it to one of: frontend, listen.` |
 | HTTP-only in TCP | Error | `'option httplog' requires HTTP mode but this section is in TCP mode.` |
 | TCP-only in HTTP | Error | `'tcp-request connection' requires TCP mode but this section is in HTTP mode.` |
 

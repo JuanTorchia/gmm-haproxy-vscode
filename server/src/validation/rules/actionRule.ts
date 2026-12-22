@@ -63,6 +63,10 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
   if (!action.rulesets[mapping.key]) {
     return [ruleError(actionArg.range, `'${actionName}' is not a valid action for '${resolvedName}'.`)];
   }
+  if (resolvedName === 'tcp-request content' && actionName === 'capture' && context.sectionType === 'backend') {
+    return [ruleError(actionArg.range,
+      "'tcp-request content capture' is not allowed in a 'backend' section, which has no frontend capability. Move it to a frontend or listen section.")];
+  }
   if (action.deprecated && registry.compareVersions(version, action.deprecated) >= 0) {
     return [ruleWarning(actionArg.range, `'${actionName}' is deprecated since HAProxy ${action.deprecated}.`)];
   }

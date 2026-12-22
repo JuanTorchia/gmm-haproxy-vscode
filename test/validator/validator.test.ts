@@ -45,8 +45,8 @@ describe('ValidationProvider', () => {
 
   describe('section validation', () => {
     it('reports error for directive used in wrong section', () => {
-      // use_backend is valid in frontend, not backend
-      const diags = validate('backend web\n    use_backend other\n');
+      // server is valid in backend, not frontend
+      const diags = validate('frontend web\n    server s1 127.0.0.1:80\n');
       const sectionErrors = diags.filter((d) => d.message.includes('not valid in'));
       expect(sectionErrors.length).toBeGreaterThan(0);
     });
@@ -592,10 +592,10 @@ describe('ValidationProvider', () => {
       expect(diags).toHaveLength(0);
     });
 
-    it('rejects stick rules in frontend sections', () => {
+    it('warns that stick rules are ignored in frontend sections', () => {
       const diags = validate('frontend http\n    stick on src\n');
 
-      expect(diags.some((d) => d.message.includes('stick on') && d.message.includes('not valid'))).toBe(true);
+      expect(diags.filter((d) => d.message.startsWith("'stick on' is ignored")).map((d) => d.severity)).toEqual([DiagnosticSeverity.Warning]);
     });
   });
 
@@ -729,7 +729,7 @@ describe('ValidationProvider', () => {
     });
 
     it('section validation works in 3.1', () => {
-      const d = validate('backend web\n    use_backend other\n')
+      const d = validate('frontend web\n    server s1 127.0.0.1:80\n')
         .filter((diag) => diag.message.includes('not valid in'));
       expect(d.length).toBeGreaterThan(0);
     });

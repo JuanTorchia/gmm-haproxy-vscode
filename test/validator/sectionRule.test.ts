@@ -6,28 +6,28 @@ import { Diagnostic, DiagnosticSeverity } from '../__mocks__/vscode-languageserv
 const parser = new HaproxyParser();
 const registry = new VersionRegistry();
 
-/** Diagnostics produced for a config, restricted to wrong-section errors. */
+/** Diagnostics produced for a config, restricted to the wrong-section rule. */
 function sectionDiags(text: string): Diagnostic[] {
   const doc = parser.parse(text, 'test://section');
   const validator = new ValidationProvider(registry, '3.2');
-  return (validator.validate(doc) as Diagnostic[]).filter((d) => d.message.includes('section. Valid sections:'));
+  return (validator.validate(doc) as Diagnostic[]).filter((d) => / section\. Valid sections:| section has no \w+ capability\./.test(d.message));
 }
 
 describe('wrong-section rule', () => {
-  it('rejects use_backend in a backend', () => {
+  it('warns about use_backend in a backend, which HAProxy ignores', () => {
     const diags = sectionDiags('backend web\n    use_backend other\n');
     expect(diags).toHaveLength(1);
-    expect(diags[0]?.severity).toBe(DiagnosticSeverity.Error);
+    expect(diags[0]?.severity).toBe(DiagnosticSeverity.Warning);
   });
 
-  it('rejects balance in a frontend', () => {
+  it('reports balance in a frontend', () => {
     expect(sectionDiags('frontend f\n    balance roundrobin\n')).toHaveLength(1);
   });
 
   it('names the section and lists where the directive is valid', () => {
-    const msg = sectionDiags('backend web\n    use_backend other\n')[0]?.message ?? '';
-    expect(msg).toContain("'use_backend' is not valid in a 'backend' section");
-    expect(msg).toContain('frontend');
+    const msg = sectionDiags('frontend web\n    server s1 127.0.0.1:80\n')[0]?.message ?? '';
+    expect(msg).toContain("'server' is not valid in a 'frontend' section");
+    expect(msg).toContain('backend');
     expect(msg).toContain('listen');
   });
 
