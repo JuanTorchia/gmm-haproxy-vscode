@@ -19,6 +19,7 @@ tsconfig*.json
 jest.config.js
 CLAUDE.md
 AGENTS.md
+orca.yaml
 .gitignore
 *.log
 *.vsix
