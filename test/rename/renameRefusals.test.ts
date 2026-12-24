@@ -11,7 +11,7 @@ const provider = new RenameProvider();
 /** Files edited by renaming the first `|`-marked name of `files[start]`; the marker is removed before parsing. */
 function rename(files: Record<string, string>, start: string, newName: string): string[] {
   const docs = Object.entries(files).map(([file, text]) =>
-    new HaproxyParser().parse(text.replace('|', ''), `file:///w/${file}`));
+    new HaproxyParser().parse(text.replaceAll('|', ''), `file:///w/${file}`));
   const before = (files[start] ?? '').split('|')[0] ?? '';
   const position = { line: before.split('\n').length - 1, character: before.length - (before.lastIndexOf('\n') + 1) };
   const doc = docs.find((d) => d.uri.endsWith(`/w/${start}`));
