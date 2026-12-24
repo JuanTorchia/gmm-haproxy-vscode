@@ -74,4 +74,32 @@ describe('release channel guard', () => {
     await expect(validateRegistry({ registry: 'open-vsx', channel: 'pre-release', identity }, fetchImpl))
       .resolves.toContain('available');
   });
+
+  describe('when the newest version is already a pre-release', () => {
+    const published = [{ version: '0.15.7', preRelease: true }, { version: '0.15.6', preRelease: true },
+      { version: '0.15.5', preRelease: false }];
+    const openVsx = (url: string): Promise<Response> => {
+      const requested = url.split('/').pop();
+      const entry = requested === 'latest' ? published[0] : published.find((p) => p.version === requested);
+      const allVersions = Object.fromEntries(['latest', ...published.map((p) => p.version)].map((v) => [v, v]));
+      return Promise.resolve(entry ? jsonResponse({ ...entry, allVersions }) : jsonResponse({}, 404));
+    };
+    const marketplace = (_: string, request: { body: string }): Promise<Response> => {
+      const { flags } = JSON.parse(request.body) as { flags: number };
+      const versions = published.map(({ version, preRelease }) => ({
+        version, properties: preRelease ? [{ key: 'Microsoft.VisualStudio.Code.PreRelease', value: 'true' }] : [],
+      }));
+      const latestOnly = (flags & 512) !== 0;
+      return Promise.resolve(jsonResponse({ results: [{ extensions: [{ versions: latestOnly ? versions.slice(0, 1) : versions }] }] }));
+    };
+
+    it.each([['open-vsx', openVsx], ['marketplace', marketplace]])('compares with the last stable of %s', async (registry, fetchImpl) => {
+      const check = (version: string, channel = 'pre-release'): Promise<string> =>
+        validateRegistry({ registry, channel, identity: { ...identity, version } }, fetchImpl) as Promise<string>;
+      await expect(check('0.15.8')).resolves.toContain('available');
+      await expect(check('0.15.4')).rejects.toThrow('newer than stable 0.15.5');
+      await expect(check('0.15.5')).rejects.toThrow('stable channel');
+      await expect(check('0.15.6', 'stable')).rejects.toThrow('pre-release channel');
+    });
+  });
 });
