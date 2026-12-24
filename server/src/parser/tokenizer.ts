@@ -57,12 +57,20 @@ export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineBou
     const word = readWord(line, start);
     i = word.end;
     endCharacter = i;
-    tokens?.push({ value: word.value, range: makeRange(lineIndex, start, lineIndex, i) });
+    tokens?.push(makeToken(line, word.value, makeRange(lineIndex, start, lineIndex, i)));
   }
   return { endCharacter, continued: false };
 }
 
-function readWord(line: string, start: number): { value: string; end: number } {
+function makeToken(line: string, value: string, range: SourceRange): Token {
+  if (value.length === range.endCharacter - range.startCharacter) return { value, range };
+  const sourceColumns: number[] = [];
+  readWord(line, range.startCharacter, sourceColumns);
+  return { value, range, sourceColumns };
+}
+
+/** Decodes one word; `columns`, when given, receives the source column of each decoded character. */
+function readWord(line: string, start: number, columns?: number[]): { value: string; end: number } {
   let quote = '';
   let value = '';
   let i = start;
@@ -78,10 +86,12 @@ function readWord(line: string, start: number): { value: string; end: number } {
     } else if (ch === '\\' && quote !== "'") {
       const escape = readEscape(line, i);
       value += escape.value;
+      columns?.push(i);
       i += escape.length;
       continue;
     } else {
       value += ch;
+      columns?.push(i);
     }
     i++;
   }

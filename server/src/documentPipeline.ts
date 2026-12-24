@@ -1,5 +1,6 @@
 import { Connection } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
+import { HaproxyDocument } from './parser/ast';
 import { HaproxyParser } from './parser/parser';
 import { ValidationProvider } from './validation/validator';
 import { VersionRegistry } from './registry/versionRegistry';
@@ -8,7 +9,8 @@ import { MAX_VALIDATION_LINE_COUNT, shouldSkipValidationForLineCount } from './d
 import { DocumentState } from './documentState';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup } from './fileLookup';
-import { WorkspaceIndex } from './workspaceIndex';
+import { RelatedDocuments, WorkspaceIndex } from './workspaceIndex';
+import { spoeDocuments } from './rename/relatedConfigs';
 import { applySuppressions } from './validation/suppression';
 import { scanKubernetesIngressYaml } from './ingress/scanner';
 import { validateKubernetesIngressYaml } from './ingress/providers';
@@ -62,6 +64,19 @@ export class DocumentPipeline {
   revalidate(doc: TextDocument): void {
     if (this.handleOversizedDocument(doc)) return;
     this.scheduleValidation(doc);
+  }
+
+  /**
+   * Reads the files a rename started in `doc` may have to edit.
+   *
+   * @param doc Parsed document holding the cursor.
+   * @returns The other configs of its workspace folder and the SPOE configs they load.
+   */
+  relatedConfigs(doc: HaproxyDocument): RelatedDocuments {
+    const { workspaceRoots } = this.getContext();
+    const { documents, incomplete } = this.workspaceIndex.documentsFor(doc.uri, workspaceRoots, this.documentState.astCache);
+    const spoe = spoeDocuments([doc, ...documents], (uri) => createFileLookup(uri, workspaceRoots));
+    return { documents: [...documents, ...spoe], incomplete };
   }
 
   private parseDocument(doc: TextDocument): void {

@@ -202,3 +202,37 @@ suite('Certificates', () => {
     assert.ok(text.includes('**Certificate** `site.pem`'), `Hover: ${text}`);
   });
 });
+
+suite('Rename', () => {
+  const SPLIT = path.resolve(__dirname, '../../../test/fixtures/rename/split');
+
+  async function openFrontend() {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(SPLIT, 'conf.d/10-frontend.cfg')));
+    const haproxy = await vscode.languages.setTextDocumentLanguage(doc, 'haproxy');
+    await vscode.window.showTextDocument(haproxy);
+    return haproxy;
+  }
+
+  function positionOf(doc, text) {
+    return doc.positionAt(doc.getText().indexOf(text) + text.length);
+  }
+
+  test('follows a backend into the other files of a split config', async () => {
+    const doc = await openFrontend();
+    const edit = await vscode.commands.executeCommand(
+      'vscode.executeDocumentRenameProvider', doc.uri, positionOf(doc, 'use_backend api'), 'api_v2'
+    );
+    const touched = edit.entries().map(([uri, edits]) => `${path.basename(uri.fsPath)}:${edits.length}`).sort();
+    assert.deepStrictEqual(touched, ['10-frontend.cfg:2', '20-backends.cfg:2']);
+  });
+
+  test('explains why a name that is already taken is refused', async () => {
+    const doc = await openFrontend();
+    await assert.rejects(
+      async () => vscode.commands.executeCommand(
+        'vscode.executeDocumentRenameProvider', doc.uri, positionOf(doc, 'use_backend api'), 'canary'
+      ),
+      /A backend named 'canary' already exists at conf\.d\/20-backends\.cfg:/
+    );
+  });
+});

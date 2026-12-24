@@ -1,7 +1,7 @@
 import { Location } from 'vscode-languageserver/node';
 import { Position } from 'vscode-languageserver/node';
 import { HaproxyDocument, SourceRange } from '../parser/ast';
-import { resolveSymbolAtPosition, collectOccurrences } from '../shared/symbolResolver';
+import { findOccurrences } from '../shared/symbolResolver';
 
 /**
  * Provides "Find All References" for backend/listen names and named defaults sections.
@@ -12,10 +12,7 @@ export class ReferencesProvider {
     position: Position,
     includeDeclaration: boolean
   ): Location[] {
-    const symbol = resolveSymbolAtPosition(doc, position);
-    if (!symbol) return [];
-
-    return collectOccurrences(doc, symbol)
+    return findOccurrences(doc, position)
       .filter(({ isDefinition }) => includeDeclaration || !isDefinition)
       .map(({ range }) => ({ uri: doc.uri, range: toRange(range) }));
   }

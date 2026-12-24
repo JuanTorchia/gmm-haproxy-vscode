@@ -15,6 +15,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 - The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
 
 ### Fixed
+- Rename (`F2`) no longer leaves a config HAProxy refuses to load. It now follows every reference to the name: stick tables (`track-sc0 … table`, `sc_http_req_rate(0,<table>)`, `stick on … table`, `write-to`), `track <backend>/<server>`, `http_auth(<userlist>)` in any rule, `do-resolve(…,<resolvers>)`, `default-server … resolvers`, `filter cache`, `<peers>/<table>`, sample fetches such as `nbsrv(<backend>)`, servers created by `server-template`, and the `use-backend` line of SPOE agents. Frontends can be renamed too.
+- Rename, go to definition, find references and highlights tell `api` from `API`, as HAProxy does. Renaming one of them used to rename both.
+- Rename edits the other `*.cfg` files of the workspace folder that refer to the name (`haproxy -f conf.d/`). Files that define the name themselves are separate configs and are left alone.
+- Rename is refused, with the reason, when the new name is invalid or already taken, when a reference could belong to two configs, or when nothing defines the name (a predefined ACL such as `TRUE`).
+- Words inside an anonymous ACL, such as `is_api` in `{ path_beg is_api }`, are no longer taken for ACL names.
 - `no log` no longer reports "'log' requires an address or 'global'". A `log` line without a target is still an error.
 - A frontend directive in a `backend`, or a backend directive in a `frontend`, is a warning instead of an error when HAProxy ignores it and loads the config: `option httplog`, `option tcplog`, `timeout client`, `bind`, `monitor-uri` or `use_backend` in a backend, `balance` or `timeout server` in a frontend. `unique-id-header` in a backend is not reported, as in HAProxy. What HAProxy refuses is still an error: `server` in a frontend, `bind` in `defaults`, and, from HAProxy 3.2 on, on/off options such as `option dontlognull` in a backend.
 - `tcp-request content capture` in a backend is an error, because HAProxy does not load it.
