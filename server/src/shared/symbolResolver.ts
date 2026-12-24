@@ -231,11 +231,16 @@ function uniqueByKey(definitions: readonly Definition[]): Definition[] {
   return [...new Map(definitions.map((d) => [d.key, d])).values()];
 }
 
+/** Editors and Node spell the same directory differently: `file:///c%3A/x` and `file:///C:/x`. */
+function directoryOf(uri: string): string[] {
+  return decodeURIComponent(uri).replace(/^file:\/\/\/[A-Z]:/, (drive) => drive.toLowerCase()).split('/').slice(0, -1);
+}
+
 /** Directory steps between two files; -1 for the same file, so a local definition always wins. */
 function directoryDistance(a: string, b: string): number {
   if (a === b) return -1;
-  const from = a.split('/').slice(0, -1);
-  const to = b.split('/').slice(0, -1);
+  const from = directoryOf(a);
+  const to = directoryOf(b);
   let shared = 0;
   while (shared < from.length && shared < to.length && from[shared] === to[shared]) shared++;
   return from.length + to.length - 2 * shared;

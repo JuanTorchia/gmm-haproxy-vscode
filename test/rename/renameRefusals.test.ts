@@ -77,6 +77,14 @@ describe('independent configs in one workspace', () => {
     expect(rename(files, 'prod/be.cfg', 'new')).toEqual(['prod/be.cfg', 'prod/fe.cfg']);
   });
 
+  it('measures distance whatever way the editor spells the drive of an open document', () => {
+    const parse = (uri: string, text: string): ReturnType<HaproxyParser['parse']> => new HaproxyParser().parse(text, uri);
+    const open = parse('file:///c%3A/w/prod/fe.cfg', frontend);
+    const disk = ['w/prod', 'w'].map((dir) => parse(`file:///C:/${dir}/be.cfg`, 'backend api\n'));
+    const edit = provider.provideRename(open, { line: 1, character: 17 }, 'new', () => disk);
+    expect(Object.keys(edit?.changes ?? {})).toEqual([open.uri, 'file:///C:/w/prod/be.cfg']);
+  });
+
   it('refuses when a shared file may refer to either definition', () => {
     const files = { 'common/fe.cfg': frontend, 'prod/be.cfg': 'backend |api\n', 'staging/be.cfg': 'backend api\n' };
     expect(() => rename(files, 'prod/be.cfg', 'new')).toThrow(/common\/fe\.cfg:2 may refer to prod\/be\.cfg:1 and staging\/be\.cfg:1/);
