@@ -15,6 +15,7 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 - The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
 
 ### Fixed
+- The pre-release guard accepts a second consecutive pre-release. It compared the new version with the newest one published, and stopped when that was itself a pre-release instead of finding the last stable version.
 - Rename (`F2`) no longer leaves a config HAProxy refuses to load. It now follows every reference to the name: stick tables (`track-sc0 … table`, `sc_http_req_rate(0,<table>)`, `stick on … table`, `write-to`), `track <backend>/<server>`, `http_auth(<userlist>)` in any rule, `do-resolve(…,<resolvers>)`, `default-server … resolvers`, `filter cache`, `<peers>/<table>`, sample fetches such as `nbsrv(<backend>)`, servers created by `server-template`, and the `use-backend` line of SPOE agents. Frontends can be renamed too.
 - Rename, go to definition, find references and highlights tell `api` from `API`, as HAProxy does. Renaming one of them used to rename both.
 - Rename edits the other `*.cfg` files of the workspace folder that refer to the name (`haproxy -f conf.d/`). Files that define the name themselves are separate configs and are left alone.

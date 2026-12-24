@@ -14,6 +14,9 @@ const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const PRE_RELEASE_PROPERTY = 'Microsoft.VisualStudio.Code.PreRelease';
 const MARKETPLACE_QUERY_URL =
   'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery?api-version=7.2-preview.1';
+// Files, categories, version properties, asset URIs, statistics and every version. Adding 512 (latest version
+// only) would hide the stable releases behind the newest pre-release.
+const MARKETPLACE_QUERY_FLAGS = 438;
 const OPEN_VSX_API = 'https://open-vsx.org/api';
 
 function fail(message) {
@@ -69,7 +72,7 @@ function marketplaceRequest(extensionId) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json;api-version=7.2-preview.1' },
     body: JSON.stringify({
       filters: [{ criteria: [{ filterType: 7, value: extensionId }] }],
-      flags: 950,
+      flags: MARKETPLACE_QUERY_FLAGS,
     }),
   };
 }
@@ -127,8 +130,18 @@ async function openVsxState(identity, fetchImpl) {
   const exact = await openVsxJson(`${OPEN_VSX_API}/${slug}/${identity.version}`, fetchImpl, true);
   if (exact) return { existing: exact.preRelease ? CHANNEL_PRE_RELEASE : CHANNEL_STABLE };
   const latest = await openVsxJson(`${OPEN_VSX_API}/${slug}/latest`, fetchImpl);
-  if (latest.preRelease) fail('Open VSX latest alias unexpectedly resolved to a pre-release');
-  return { existing: undefined, latestStable: latest.version };
+  return { existing: undefined, latestStable: await highestStableOpenVsxVersion(slug, latest, fetchImpl) };
+}
+
+/** The `latest` alias follows the newest version of any channel, so step back past the pre-releases. */
+async function highestStableOpenVsxVersion(slug, latest, fetchImpl) {
+  if (!latest.preRelease) return latest.version;
+  const versions = Object.keys(latest.allVersions ?? {}).filter((version) => VERSION_PATTERN.test(version));
+  for (const version of versions.sort(compareVersions).reverse()) {
+    const entry = await openVsxJson(`${OPEN_VSX_API}/${slug}/${version}`, fetchImpl);
+    if (!entry.preRelease) return entry.version;
+  }
+  return undefined;
 }
 
 function validateRegistryState(channel, version, state, registry) {
@@ -136,6 +149,7 @@ function validateRegistryState(channel, version, state, registry) {
     fail(`${registry} already has ${version} on the ${state.existing} channel`);
   }
   if (state.existing === channel) return `${registry} already has ${version} on ${channel}; rerun is idempotent`;
+  if (channel === CHANNEL_PRE_RELEASE && !state.latestStable) fail(`${registry} lists no stable version to compare ${version} with`);
   if (channel === CHANNEL_PRE_RELEASE && compareVersions(version, state.latestStable) <= 0) {
     fail(`${registry} pre-release ${version} must be newer than stable ${state.latestStable}`);
   }
