@@ -1,295 +1,267 @@
 import { Position } from 'vscode-languageserver/node';
-import { HaproxyDocument, SourceRange, HaproxyDirective, DirectiveArg } from '../parser/ast';
-import { isDynamicName } from './dynamicName';
+import { HaproxyDocument, SectionType, SourceRange } from '../parser/ast';
+import { SymbolMention, SymbolRole, collectMentions } from './symbolMentions';
 
-export type SymbolKind =
-  | 'backend'    // backend/listen section name  ↔  use_backend / default_backend
-  | 'defaults'   // defaults section name         ↔  from <name> in section headers
-  | 'acl'        // ACL name (section-scoped)     ↔  if / unless conditions
-  | 'server'     // server name (section-scoped)  ↔  use-server <name>
-  | 'cache'      // cache section name            ↔  http-request cache-use / http-response cache-store
-  | 'userlist'   // userlist section name         ↔  http_auth(<name>) / http_auth_group(<name>)
-  | 'resolvers'  // resolvers section name        ↔  resolvers <name> in server lines
-  | 'peers';     // peers section name            ↔  stick-table … peers <name>
-
-export interface ResolvedSymbol {
-  readonly name: string;
-  readonly kind: SymbolKind;
-  /** Start line of the containing section header — used to scope ACL and server lookups. */
-  readonly scopeHeaderLine?: number;
-}
-
+/** A place where a resolved symbol is written. */
 export interface SymbolOccurrence {
+  readonly uri: string;
   readonly range: SourceRange;
   readonly isDefinition: boolean;
+  /** False when quotes or escapes split the name, so replacing the range would corrupt the word. */
+  readonly replaceable: boolean;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const BACKEND_TYPES = new Set(['backend', 'listen']);
-const BACKEND_REF_KWS = new Set(['use_backend', 'default_backend']);
-const SERVER_KWS = new Set(['server', 'server-template']);
-
-// ─── Public API ───────────────────────────────────────────────────────────────
-
-/** Find the named symbol under the cursor, or null if cursor is not on a resolvable name. */
-export function resolveSymbolAtPosition(doc: HaproxyDocument, pos: Position): ResolvedSymbol | null {
-  for (const section of doc.sections) {
-    const hdrLine = section.headerRange.startLine;
-
-    // Section header: `from <name>` → defaults reference
-    if (section.from && contains(section.from.range, pos)) {
-      return { name: section.from.value, kind: 'defaults' };
-    }
-
-    // Section header: named section → the section's own kind
-    if (section.nameToken && contains(section.nameToken.range, pos)) {
-      if (BACKEND_TYPES.has(section.type))   return { name: section.nameToken.value, kind: 'backend' };
-      if (section.type === 'defaults')        return { name: section.nameToken.value, kind: 'defaults' };
-      if (section.type === 'cache')           return { name: section.nameToken.value, kind: 'cache' };
-      if (section.type === 'userlist')        return { name: section.nameToken.value, kind: 'userlist' };
-      if (section.type === 'resolvers')       return { name: section.nameToken.value, kind: 'resolvers' };
-      if (section.type === 'peers')           return { name: section.nameToken.value, kind: 'peers' };
-    }
-
-    for (const dir of section.directives) {
-      const kw = dir.keyword.value.toLowerCase();
-
-      // use_backend / default_backend <name>
-      if (BACKEND_REF_KWS.has(kw)) {
-        const a = dir.args[0];
-        if (a && !isDynamicName(a.value) && contains(a.range, pos)) return { name: a.value, kind: 'backend' };
-      }
-
-      // acl <name> <criterion>  →  definition
-      if (kw === 'acl') {
-        const a = dir.args[0];
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'acl', scopeHeaderLine: hdrLine };
-      }
-
-      // if / unless <acl> conditions  →  references
-      const condRef = aclInCondition(dir, pos);
-      if (condRef) return { name: condRef, kind: 'acl', scopeHeaderLine: hdrLine };
-
-      // use-server <name>
-      if (kw === 'use-server') {
-        const a = dir.args[0];
-        if (a && !isDynamicName(a.value) && contains(a.range, pos)) return { name: a.value, kind: 'server', scopeHeaderLine: hdrLine };
-      }
-
-      // server / server-template <name>
-      if (SERVER_KWS.has(kw)) {
-        const a = dir.args[0];
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'server', scopeHeaderLine: hdrLine };
-        // server … resolvers <resolver-name>
-        const resolversArg = argAfter(dir, 'resolvers');
-        if (resolversArg && contains(resolversArg.range, pos)) return { name: resolversArg.value, kind: 'resolvers' };
-      }
-
-      // http-request cache-use <name>
-      if (kw === 'http-request' && lcArg(dir, 0) === 'cache-use') {
-        const a = dir.args[1];
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'cache' };
-      }
-
-      // http-response cache-store <name>
-      if (kw === 'http-response' && lcArg(dir, 0) === 'cache-store') {
-        const a = dir.args[1];
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'cache' };
-      }
-
-      // acl … http_auth(<userlist>) / http_auth_group(<userlist>)
-      const ulRef = userlistInAcl(dir, pos);
-      if (ulRef) return { name: ulRef, kind: 'userlist' };
-
-      // stick-table … peers <name>
-      if (kw === 'stick-table') {
-        const a = argAfter(dir, 'peers');
-        if (a && contains(a.range, pos)) return { name: a.value, kind: 'peers' };
-      }
-    }
-  }
-  return null;
+/** What a mention refers to: every definition it may be bound to, by key. */
+export interface Binding {
+  /** One key when resolved, none when undefined, several when definitions are equally near. */
+  readonly definitions: readonly Definition[];
+  /** Length of the referenced name inside the mention: shorter for `srv1` generated by `server-template srv`. */
+  readonly length: number;
 }
 
-/** Collect every range where `symbol` appears in the document. */
-export function collectOccurrences(doc: HaproxyDocument, symbol: ResolvedSymbol): SymbolOccurrence[] {
-  const name = symbol.name.toLowerCase();
-  const out: SymbolOccurrence[] = [];
-
-  // Section-scoped: only search within the owning section
-  if (symbol.kind === 'acl' || symbol.kind === 'server') {
-    const scope = doc.sections.find(s => s.headerRange.startLine === symbol.scopeHeaderLine);
-    if (scope) scopedOccurrences(scope.directives, name, symbol.kind, out);
-    return out;
-  }
-
-  for (const section of doc.sections) {
-    // Section header definition tokens
-    const nt = section.nameToken;
-    if (nt && nt.value.toLowerCase() === name) {
-      if (symbol.kind === 'backend'   && BACKEND_TYPES.has(section.type))  out.push({ range: nt.range, isDefinition: true });
-      if (symbol.kind === 'defaults'  && section.type === 'defaults')       out.push({ range: nt.range, isDefinition: true });
-      if (symbol.kind === 'cache'     && section.type === 'cache')          out.push({ range: nt.range, isDefinition: true });
-      if (symbol.kind === 'userlist'  && section.type === 'userlist')       out.push({ range: nt.range, isDefinition: true });
-      if (symbol.kind === 'resolvers' && section.type === 'resolvers')      out.push({ range: nt.range, isDefinition: true });
-      if (symbol.kind === 'peers'     && section.type === 'peers')          out.push({ range: nt.range, isDefinition: true });
-    }
-
-    // `from <name>` tokens → defaults references
-    if (symbol.kind === 'defaults' && section.from?.value.toLowerCase() === name) {
-      out.push({ range: section.from.range, isDefinition: false });
-    }
-
-    for (const dir of section.directives) {
-      directiveOccurrences(dir, symbol.kind, name, out);
-    }
-  }
-  return out;
+/** A section, ACL or server definition. Definitions sharing a key are the same symbol. */
+export interface Definition {
+  readonly key: string;
+  readonly uri: string;
+  readonly mention: LocatedMention;
 }
 
-export { contains as containsPosition };
+/** A mention and the document holding it. */
+export type LocatedMention = SymbolMention & { readonly uri: string };
 
-// ─── Internal helpers ─────────────────────────────────────────────────────────
+const PROXY_TYPES: readonly SectionType[] = ['backend', 'listen', 'frontend'];
+const ROLE_TYPES: Readonly<Record<Exclude<SymbolRole, 'acl' | 'server'>, readonly SectionType[]>> = {
+  backend: ['backend', 'listen'],
+  frontend: ['frontend', 'listen'],
+  table: PROXY_TYPES,
+  proxy: PROXY_TYPES,
+  defaults: ['defaults'],
+  cache: ['cache'],
+  userlist: ['userlist'],
+  resolvers: ['resolvers'],
+  peers: ['peers'],
+};
 
-function scopedOccurrences(
-  directives: readonly HaproxyDirective[],
-  name: string,
-  kind: 'acl' | 'server',
-  out: SymbolOccurrence[]
-): void {
-  for (const dir of directives) {
-    const kw = dir.keyword.value.toLowerCase();
-    if (kind === 'acl') {
-      if (kw === 'acl' && dir.args[0]?.value.toLowerCase() === name) {
-        out.push({ range: dir.args[0].range, isDefinition: true });
-      }
-      for (const arg of conditionArgs(dir)) {
-        if (stripNeg(arg.value).toLowerCase() === name) {
-          out.push({ range: rangeNoNeg(arg), isDefinition: false });
-        }
-      }
-    } else {
-      if (SERVER_KWS.has(kw) && dir.args[0]?.value.toLowerCase() === name) {
-        out.push({ range: dir.args[0].range, isDefinition: true });
-      }
-      if (kw === 'use-server' && dir.args[0] && !isDynamicName(dir.args[0].value) && dir.args[0].value.toLowerCase() === name) {
-        out.push({ range: dir.args[0].range, isDefinition: false });
+/** Every name defined and mentioned by a set of configs HAProxy may load together. Names are case-sensitive. */
+export class SymbolTable {
+  private readonly mentions: readonly LocatedMention[];
+  private readonly sections = new Map<string, Definition[]>();
+  /** ACLs and servers, by the section holding them. */
+  private readonly scoped = new Map<string, Definition[]>();
+
+  /** @param documents - Configs to index; one for features that stay in the current file. */
+  constructor(documents: readonly HaproxyDocument[]) {
+    this.mentions = documents.flatMap((doc) => collectMentions(doc).map((m) => ({ ...m, uri: doc.uri })));
+    for (const mention of this.mentions) if (mention.isDefinition) this.define(mention);
+  }
+
+  /**
+   * @param uri - Document holding the cursor.
+   * @param position - Cursor position.
+   * @returns The mention under the cursor, or `undefined`.
+   */
+  mentionAt(uri: string, position: Position): LocatedMention | undefined {
+    return this.mentions.find((m) => m.uri === uri && containsPosition(m.token.range, position) &&
+      containsPosition(this.occurrence(m).range, position));
+  }
+
+  /**
+   * @param mention - Mention from this table.
+   * @returns The definitions it is bound to: those in its own file, else the nearest ones by directory.
+   */
+  bind(mention: LocatedMention): Binding {
+    const { role, name, uri } = mention;
+    if (role === 'acl') return { definitions: this.scopedNamed(scopeKey(mention), role, name), length: name.length };
+    if (role === 'server') return this.bindServer(mention);
+    return { definitions: this.lookup(role, name, uri), length: name.length };
+  }
+
+  /**
+   * @param mention - Mention from this table.
+   * @returns Every mention sharing one of its definitions, or, when nothing defines it, the same undefined name.
+   */
+  related(mention: LocatedMention): LocatedMention[] {
+    const target = this.keysOf(mention);
+    return this.mentions.filter((m) => sameFamily(m, mention) && this.keysOf(m).some((key) => target.includes(key)));
+  }
+
+  /**
+   * @param mention - Mention from this table.
+   * @returns Where the mention writes the name it is bound to.
+   */
+  occurrence(mention: LocatedMention): SymbolOccurrence {
+    const { token, offset, uri, isDefinition } = mention;
+    return { uri, isDefinition, ...sourceSpan(token, offset, this.bind(mention).length) };
+  }
+
+  /**
+   * @param uri - A document of the table.
+   * @returns That document and those linked to it by references across files, directly or not.
+   */
+  linkedFiles(uri: string): ReadonlySet<string> {
+    const links = new Map<string, Set<string>>();
+    const link = (from: string, to: string): void => void links.set(from, (links.get(from) ?? new Set()).add(to));
+    for (const mention of this.mentions) {
+      if (mention.role === 'acl') continue;
+      for (const definition of this.bind(mention).definitions) {
+        if (definition.uri === mention.uri) continue;
+        link(definition.uri, mention.uri);
+        link(mention.uri, definition.uri);
       }
     }
-  }
-}
-
-function directiveOccurrences(
-  dir: HaproxyDirective,
-  kind: SymbolKind,
-  name: string,
-  out: SymbolOccurrence[]
-): void {
-  const kw = dir.keyword.value.toLowerCase();
-
-  if (kind === 'backend' && BACKEND_REF_KWS.has(kw)) {
-    const a = dir.args[0];
-    if (a && !isDynamicName(a.value) && a.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
-    return;
+    const linked = new Set([uri]);
+    for (const file of linked) links.get(file)?.forEach((next) => linked.add(next));
+    return linked;
   }
 
-  if (kind === 'cache') {
-    if (kw === 'http-request' && lcArg(dir, 0) === 'cache-use') {
-      const a = dir.args[1];
-      if (a?.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
+  /**
+   * @param name - Section name.
+   * @returns Every section definition of that name.
+   */
+  sectionsNamed(name: string): readonly Definition[] {
+    return this.sections.get(name) ?? [];
+  }
+
+  /**
+   * @param definition - Definition of an ACL or server.
+   * @param name - Name to look for in the same section.
+   * @returns Whether that section already defines it, or uses it (a predefined ACL such as `TRUE`).
+   */
+  isScopedNameTaken(definition: Definition, name: string): boolean {
+    const { mention } = definition;
+    return this.bind({ ...mention, name, isDefinition: false }).definitions.length > 0 ||
+      this.mentions.some((m) => m.role === mention.role && m.name === name && !m.backend && scopeKey(m) === scopeKey(mention));
+  }
+
+  private keysOf(mention: LocatedMention): string[] {
+    const { definitions } = this.bind(mention);
+    if (definitions.length > 0) return definitions.map((d) => d.key);
+    const { role, name, backend } = mention;
+    const scope = role === 'acl' || role === 'server' ? backend ?? scopeKey(mention) : '';
+    return [`undefined ${role === 'table' || role === 'proxy' ? 'backend' : role} ${scope} ${name}`];
+  }
+
+  private define(mention: LocatedMention): void {
+    const { role, name, uri, section } = mention;
+    const isScoped = role === 'acl' || role === 'server';
+    const scope = isScoped ? scopeKey(mention) : `${uri} ${section.type}`;
+    const map = isScoped ? this.scoped : this.sections;
+    const at = isScoped ? scope : name;
+    const known = map.get(at) ?? [];
+    known.push({ key: `${scope} ${role} ${name}`, uri, mention });
+    map.set(at, known);
+  }
+
+  private lookup(role: keyof typeof ROLE_TYPES, name: string, uri: string): Definition[] {
+    const types = ROLE_TYPES[role];
+    const candidates = this.sectionsNamed(name).filter((d) => types.includes(d.mention.section.type));
+    const distances = candidates.map((d) => directoryDistance(uri, d.uri));
+    const nearest = Math.min(...distances);
+    let found = candidates.filter((_, i) => distances[i] === nearest);
+    // Up to HAProxy 3.2 a frontend and a backend may share a name.
+    if (role === 'table' && found.some(ownsTable)) found = found.filter(ownsTable);
+    if (role === 'table' || role === 'proxy') {
+      const backends = found.filter((d) => d.mention.section.type !== 'frontend');
+      if (backends.length > 0) found = backends;
     }
-    if (kw === 'http-response' && lcArg(dir, 0) === 'cache-store') {
-      const a = dir.args[1];
-      if (a?.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
-    }
-    return;
+    return uniqueByKey(found);
   }
 
-  if (kind === 'userlist' && kw === 'acl') {
-    for (const arg of dir.args.slice(1)) {
-      const ul = extractUserlist(arg.value);
-      if (ul?.toLowerCase() === name) out.push({ range: userlistNameRange(arg, ul), isDefinition: false });
-    }
-    return;
+  private scopedNamed(scope: string, role: SymbolRole, name: string): Definition[] {
+    return uniqueByKey((this.scoped.get(scope) ?? []).filter((d) => d.mention.role === role && d.mention.name === name));
   }
 
-  if (kind === 'resolvers' && SERVER_KWS.has(kw)) {
-    const a = argAfter(dir, 'resolvers');
-    if (a?.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
-    return;
-  }
-
-  if (kind === 'peers' && kw === 'stick-table') {
-    const a = argAfter(dir, 'peers');
-    if (a?.value.toLowerCase() === name) out.push({ range: a.range, isDefinition: false });
-    return;
+  private bindServer(mention: LocatedMention): Binding {
+    const { name, backend, uri, isDefinition } = mention;
+    const scopes = backend === undefined
+      ? [scopeKey(mention)]
+      : this.lookup('backend', backend, uri).map((d) => scopeKey(d.mention));
+    const exact = scopes.flatMap((scope) => this.scopedNamed(scope, 'server', name))
+      .filter((d) => isDefinition || !templateRange(d));
+    if (exact.length > 0 || isDefinition) return { definitions: exact, length: name.length };
+    const templates = scopes.flatMap((scope) => this.scoped.get(scope) ?? []).filter((d) => generates(d, name));
+    return { definitions: uniqueByKey(templates), length: templates[0]?.mention.name.length ?? name.length };
   }
 }
 
-// ─── Token / range utilities ──────────────────────────────────────────────────
-
-function aclInCondition(dir: HaproxyDirective, pos: Position): string | null {
-  for (const arg of conditionArgs(dir)) {
-    if (contains(arg.range, pos)) {
-      const stripped = stripNeg(arg.value);
-      if (isAclName(stripped)) return stripped;
-    }
-  }
-  return null;
+/**
+ * Finds every occurrence, within one document, of the symbol under the cursor.
+ *
+ * @param doc - Parsed document.
+ * @param position - Cursor position.
+ * @returns Its definitions and references, or an empty array when the cursor is not on a name.
+ */
+export function findOccurrences(doc: HaproxyDocument, position: Position): SymbolOccurrence[] {
+  const table = new SymbolTable([doc]);
+  const mention = table.mentionAt(doc.uri, position);
+  return mention ? table.related(mention).map((m) => table.occurrence(m)) : [];
 }
 
-function userlistInAcl(dir: HaproxyDirective, pos: Position): string | null {
-  if (dir.keyword.value.toLowerCase() !== 'acl') return null;
-  for (const arg of dir.args.slice(1)) {
-    if (contains(arg.range, pos)) return extractUserlist(arg.value) ?? null;
-  }
-  return null;
+function scopeKey(mention: LocatedMention): string {
+  return `${mention.uri}#${mention.section.headerRange.startLine}`;
 }
 
-function conditionArgs(dir: HaproxyDirective): readonly DirectiveArg[] {
-  const idx = dir.args.findIndex(a => { const v = a.value.toLowerCase(); return v === 'if' || v === 'unless'; });
-  return idx === -1 ? [] : dir.args.slice(idx + 1);
+/** Cheap filter before binding: ACLs, servers and sections never refer to each other. */
+function sameFamily(a: SymbolMention, b: SymbolMention): boolean {
+  const scoped = (m: SymbolMention): string => (m.role === 'acl' || m.role === 'server' ? m.role : 'section');
+  return scoped(a) === scoped(b) && (a.name === b.name || a.role === 'server');
 }
 
-function argAfter(dir: HaproxyDirective, keyword: string): DirectiveArg | undefined {
-  const idx = dir.args.findIndex(a => a.value.toLowerCase() === keyword);
-  return idx === -1 ? undefined : dir.args[idx + 1];
+function ownsTable(definition: Definition): boolean {
+  return definition.mention.section.directives.some((d) => d.keyword.value.toLowerCase() === 'stick-table');
 }
 
-function lcArg(dir: HaproxyDirective, idx: number): string {
-  return dir.args[idx]?.value.toLowerCase() ?? '';
+/** First and last number of the servers a `server-template <prefix> <num>|<first>-<last>` line creates. */
+function templateRange(definition: Definition): readonly [number, number] | undefined {
+  const { section, token } = definition.mention;
+  const line = section.directives.find((d) => d.args[0] === token);
+  if (line?.keyword.value.toLowerCase() !== 'server-template') return undefined;
+  const [first = '', last] = (line.args[1]?.value ?? '').split('-');
+  return last === undefined ? [1, Number(first)] : [Number(first), Number(last)];
 }
 
-function extractUserlist(value: string): string | undefined {
-  return /^http_auth(?:_group)?\(([^)]+)\)/i.exec(value)?.[1];
+function generates(definition: Definition, server: string): boolean {
+  const { role, name } = definition.mention;
+  const range = role === 'server' && server.startsWith(name) ? templateRange(definition) : undefined;
+  const suffix = server.slice(name.length);
+  return range !== undefined && /^[1-9]\d{0,9}$/.test(suffix) && Number(suffix) >= range[0] && Number(suffix) <= range[1];
 }
 
-function userlistNameRange(arg: DirectiveArg, name: string): SourceRange {
-  const offset = arg.value.indexOf('(') + 1;
-  return {
-    startLine: arg.range.startLine,
-    startCharacter: arg.range.startCharacter + offset,
-    endLine: arg.range.endLine,
-    endCharacter: arg.range.startCharacter + offset + name.length,
-  };
+function uniqueByKey(definitions: readonly Definition[]): Definition[] {
+  return [...new Map(definitions.map((d) => [d.key, d])).values()];
 }
 
-function stripNeg(value: string): string {
-  return value.startsWith('!') ? value.slice(1) : value;
+/** Editors and Node spell the same directory differently: `file:///c%3A/x` and `file:///C:/x`. */
+function directoryOf(uri: string): string[] {
+  return decodeURIComponent(uri).replace(/^file:\/\/\/[A-Z]:/, (drive) => drive.toLowerCase()).split('/').slice(0, -1);
 }
 
-function rangeNoNeg(arg: DirectiveArg): SourceRange {
-  return arg.value.startsWith('!')
-    ? { ...arg.range, startCharacter: arg.range.startCharacter + 1 }
-    : arg.range;
+/** Directory steps between two files; -1 for the same file, so a local definition always wins. */
+function directoryDistance(a: string, b: string): number {
+  if (a === b) return -1;
+  const from = directoryOf(a);
+  const to = directoryOf(b);
+  let shared = 0;
+  while (shared < from.length && shared < to.length && from[shared] === to[shared]) shared++;
+  return from.length + to.length - 2 * shared;
 }
 
-function isAclName(value: string): boolean {
-  return value !== '||' && /^[\w][\w\-.]*$/.test(value);
+/** Source range of part of a token's decoded value; the whole word, quotes included, when it is all of it. */
+function sourceSpan(token: SymbolMention['token'], offset: number, length: number): { range: SourceRange; replaceable: boolean } {
+  const { value, range, sourceColumns } = token;
+  if (offset === 0 && length === value.length) return { range, replaceable: true };
+  const column = (index: number): number => sourceColumns?.[index] ?? range.startCharacter + index;
+  const startCharacter = column(offset);
+  const endCharacter = column(offset + length - 1) + 1;
+  return { range: { ...range, startCharacter, endCharacter }, replaceable: endCharacter - startCharacter === length };
 }
 
-function contains(range: SourceRange, pos: Position): boolean {
+/**
+ * @param range - Source range.
+ * @param pos - Position to test.
+ * @returns Whether the position touches the range, its end included.
+ */
+export function containsPosition(range: SourceRange, pos: Position): boolean {
   if (pos.line < range.startLine || pos.line > range.endLine) return false;
   if (pos.line === range.startLine && pos.character < range.startCharacter) return false;
   if (pos.line === range.endLine && pos.character > range.endCharacter) return false;

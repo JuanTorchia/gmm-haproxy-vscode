@@ -3,6 +3,7 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { HaproxyDocument } from './parser/ast';
 import { HaproxyParser } from './parser/parser';
+import { shouldSkipValidationForLineCount } from './documentSizePolicy';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup, uriToPath } from './fileLookup';
 import { isInside } from './validation/rules/shared';
@@ -35,6 +36,13 @@ function readDirectory(dir: string): fs.Dirent[] {
   } catch {
     return [];
   }
+}
+
+/** Configs that may be loaded together with a document. */
+export interface RelatedDocuments {
+  readonly documents: readonly HaproxyDocument[];
+  /** Some config was too large or unreadable, or the workspace holds more than the index visits. */
+  readonly incomplete: boolean;
 }
 
 /** Every `*.cfg` under `root`, breadth-first, within the depth, entry and file ceilings. */
@@ -78,6 +86,16 @@ function readText(file: string): string | undefined {
   }
 }
 
+/** Keyed by path: editors spell the same file URI differently (`c%3A` vs `c:`). */
+function indexByPath(openDocuments: ReadonlyMap<string, HaproxyDocument>): Map<string, HaproxyDocument> {
+  const byPath = new Map<string, HaproxyDocument>();
+  for (const [uri, doc] of openDocuments) {
+    const file = uriToPath(uri);
+    if (file) byPath.set(file, doc);
+  }
+  return byPath;
+}
+
 /**
  * Lightweight index of the HAProxy configs in the workspace folders, so a config split
  * across files (`haproxy -f conf.d/`) resolves `from`, backends and caches defined in
@@ -110,12 +128,7 @@ export class WorkspaceIndex {
     const documentPath = uriToPath(documentUri);
     const root = documentPath && workspaceRoots.find((r) => isInside(r, documentPath));
     if (!documentPath || !root) return undefined;
-    // Keyed by path: editors spell the same file URI differently (`c%3A` vs `c:`).
-    const openByPath = new Map<string, HaproxyDocument>();
-    for (const [uri, doc] of openDocuments) {
-      const file = uriToPath(uri);
-      if (file) openByPath.set(file, doc);
-    }
+    const openByPath = indexByPath(openDocuments);
     const others: ConfigSymbols[] = [];
     for (const file of this.configFiles(root)) {
       if (file === documentPath) continue;
@@ -126,6 +139,40 @@ export class WorkspaceIndex {
       if (symbols) others.push(symbols);
     }
     return mergeConfigSymbols(others);
+  }
+
+  /**
+   * Every other config in the workspace folder holding `documentUri`, read afresh: a rename
+   * edits them, so it cannot work from a cached listing.
+   *
+   * @param documentUri - The config being edited; excluded from the result.
+   * @param workspaceRoots - Absolute paths of the open workspace folders.
+   * @param openDocuments - Parsed open documents by URI, preferred over their file on disk.
+   * @returns The parsed configs; none when the document is not inside a workspace folder.
+   */
+  documentsFor(
+    documentUri: string,
+    workspaceRoots: readonly string[],
+    openDocuments: ReadonlyMap<string, HaproxyDocument>
+  ): RelatedDocuments {
+    const documentPath = uriToPath(documentUri);
+    const root = documentPath && workspaceRoots.find((r) => isInside(r, documentPath));
+    if (!documentPath || !root) return { documents: [], incomplete: false };
+    const openByPath = indexByPath(openDocuments);
+    const files = listConfigFiles(root);
+    let incomplete = files.length >= MAX_CONFIG_FILES;
+    const documents = [...openByPath].filter(([file]) => file !== documentPath && isInside(root, file)).map(([, doc]) => doc);
+    for (const file of files) {
+      if (file === documentPath || openByPath.has(file)) continue;
+      const text = (statFile(file)?.size ?? Infinity) > MAX_CONFIG_BYTES ? undefined : readText(file);
+      if (text === undefined || shouldSkipValidationForLineCount(text.split('\n').length)) {
+        incomplete = true;
+        continue;
+      }
+      const doc = this.parser.parse(text, pathToFileURL(file).href);
+      if (hasConfigSections(doc, text)) documents.push(doc);
+    }
+    return { documents, incomplete };
   }
 
   private configFiles(root: string): readonly string[] {

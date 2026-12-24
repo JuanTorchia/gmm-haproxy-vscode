@@ -166,9 +166,11 @@ Navigate and refactor named HAProxy objects without hunting through the file by 
 
 #### Rename a backend safely (`F2`)
 
-Put the cursor on a backend name — in its `backend` header or in any `use_backend` / `default_backend` line — and press `F2`. The new name is applied to the definition and every reference in one edit, so no `use_backend` line is left pointing at the old name.
+Put the cursor on a backend name — in its `backend` header or anywhere it is used — and press `F2`. The new name is applied to the definition and every reference in one edit: `use_backend` and `default_backend`, stick tables (`track-sc0 … table`, `sc_http_req_rate(0,<table>)`, `stick on … table`), `track <backend>/<server>`, sample fetches such as `nbsrv(<backend>)`, `log backend@<backend>` and the `use-backend` line of an SPOE agent. Names are case-sensitive, as in HAProxy: renaming `api` leaves `API` alone.
 
-Rename also works for ACLs, servers, named `defaults`, caches, userlists, resolvers, and peers. Negated ACL references such as `!is_api` keep the `!`. Press `Ctrl+Enter` in the rename box to preview the edit before applying it.
+In a split config (`haproxy -f conf.d/`) the edit covers the other `*.cfg` files of the workspace folder. A file that defines the same name itself is another config and is left alone, and a reference belongs to the nearest file that defines it. The rename is refused, with the reason, when the new name is already taken or invalid, or when a reference could belong to two configs.
+
+Rename also works for frontends, ACLs, servers, named `defaults`, caches, userlists, resolvers, and peers. Negated ACL references such as `!is_api` keep the `!`. Press `Ctrl+Enter` in the rename box to preview the edit before applying it.
 
 ![Renaming a backend with F2 updates the backend header, both use_backend lines and default_backend](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/10-rename.gif)
 
@@ -186,7 +188,7 @@ The Outline view and breadcrumbs list every section — `global`, `defaults`, `f
 
 ![Outline view listing frontends, backends, binds, ACLs and servers of an HAProxy config](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/12-outline.png)
 
-Rename, references, highlights, and symbols stay inside the current configuration file. Review the resulting diff before reloading production HAProxy.
+References, highlights, and symbols stay inside the current configuration file. Names built at runtime (`use_backend be_%[…]`) are never renamed. Review the resulting diff before reloading production HAProxy.
 
 ---
 

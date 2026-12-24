@@ -1,7 +1,7 @@
 import { Location } from 'vscode-languageserver/node';
 import { Position } from 'vscode-languageserver/node';
 import { HaproxyDocument, SourceRange } from '../parser/ast';
-import { resolveSymbolAtPosition, collectOccurrences } from '../shared/symbolResolver';
+import { findOccurrences } from '../shared/symbolResolver';
 
 /**
  * Provides go-to-definition for all named cross-references:
@@ -13,10 +13,7 @@ import { resolveSymbolAtPosition, collectOccurrences } from '../shared/symbolRes
  */
 export class DefinitionProvider {
   provideDefinition(doc: HaproxyDocument, position: Position): Location | null {
-    const symbol = resolveSymbolAtPosition(doc, position);
-    if (!symbol) return null;
-
-    const definition = collectOccurrences(doc, symbol).find(o => o.isDefinition);
+    const definition = findOccurrences(doc, position).find(o => o.isDefinition);
     return definition ? { uri: doc.uri, range: toRange(definition.range) } : null;
   }
 }

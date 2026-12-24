@@ -28,6 +28,8 @@ import {
   PrepareRenameParams,
   CodeLens,
   CodeLensParams,
+  LSPErrorCodes,
+  ResponseError,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { CompletionProvider } from './completion/completionProvider';
@@ -41,7 +43,7 @@ import { VersionRegistry } from './registry/versionRegistry';
 import { ServerSettings, DEFAULT_SETTINGS, parseServerSettings } from './settings';
 import { DocumentHighlightProvider } from './highlights/documentHighlightProvider';
 import { ReferencesProvider } from './references/referencesProvider';
-import { RenameProvider } from './rename/renameProvider';
+import { RenameError, RenameProvider } from './rename/renameProvider';
 import { DocumentState } from './documentState';
 import { DocumentPipeline } from './documentPipeline';
 import { createFileLookup, uriToPath } from './fileLookup';
@@ -50,6 +52,10 @@ import { provideCertificateHover } from './hover/certificateHover';
 import { provideCertificateLenses } from './codelens/certificateLens';
 import { provideCertificateDefinition } from './definition/certificateDefinition';
 import { provideKubernetesIngressCompletions, provideKubernetesIngressHover } from './ingress/providers';
+
+const INCOMPLETE_RENAME_MESSAGE =
+  'Some configs of this workspace are too large or could not be read, so the rename did not check them. ' +
+  'Search them for the old name before reloading HAProxy.';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
@@ -206,13 +212,21 @@ connection.onReferences((params: ReferenceParams): Location[] => {
 connection.onPrepareRename((params: PrepareRenameParams) => {
   const ast = astCache.get(params.textDocument.uri);
   if (!ast) return null;
-  return new RenameProvider().prepareRename(ast, params.position);
+  return new RenameProvider().prepareRename(ast, params.position, () => pipeline.relatedConfigs(ast).documents);
 });
 
-connection.onRenameRequest((params: RenameParams): WorkspaceEdit | null => {
+connection.onRenameRequest((params: RenameParams): WorkspaceEdit | ResponseError | null => {
   const ast = astCache.get(params.textDocument.uri);
   if (!ast) return null;
-  return new RenameProvider().provideRename(ast, params.position, params.newName);
+  const { documents: related, incomplete } = pipeline.relatedConfigs(ast);
+  try {
+    const edit = new RenameProvider().provideRename(ast, params.position, params.newName, () => related);
+    if (edit && incomplete) void connection.window.showWarningMessage(INCOMPLETE_RENAME_MESSAGE);
+    return edit;
+  } catch (error) {
+    if (error instanceof RenameError) return new ResponseError(LSPErrorCodes.RequestFailed, error.message);
+    throw error;
+  }
 });
 
 connection.onDocumentSymbol((params: DocumentSymbolParams): DocumentSymbol[] => {

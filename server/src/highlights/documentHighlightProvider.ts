@@ -1,7 +1,7 @@
 import { DocumentHighlight, DocumentHighlightKind } from 'vscode-languageserver/node';
 import { Position } from 'vscode-languageserver/node';
 import { HaproxyDocument, SourceRange } from '../parser/ast';
-import { resolveSymbolAtPosition, collectOccurrences } from '../shared/symbolResolver';
+import { findOccurrences } from '../shared/symbolResolver';
 
 /**
  * Provides document highlights for backend/listen names and named defaults sections.
@@ -11,10 +11,7 @@ import { resolveSymbolAtPosition, collectOccurrences } from '../shared/symbolRes
  */
 export class DocumentHighlightProvider {
   provideHighlights(doc: HaproxyDocument, position: Position): DocumentHighlight[] {
-    const symbol = resolveSymbolAtPosition(doc, position);
-    if (!symbol) return [];
-
-    return collectOccurrences(doc, symbol).map(({ range, isDefinition }) => ({
+    return findOccurrences(doc, position).map(({ range, isDefinition }) => ({
       range: toRange(range),
       kind: isDefinition ? DocumentHighlightKind.Write : DocumentHighlightKind.Read,
     }));

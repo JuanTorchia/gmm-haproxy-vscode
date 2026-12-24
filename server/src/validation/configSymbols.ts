@@ -27,7 +27,7 @@ export interface ConfigSymbols {
 }
 
 /** Largest SPOE config file read to find the backend its agent uses. */
-const MAX_SPOE_CONFIG_BYTES = 256 * 1024;
+export const MAX_SPOE_CONFIG_BYTES = 256 * 1024;
 const ROUTING_KEYWORDS: ReadonlySet<string> = new Set(['use_backend', 'default_backend']);
 /** A sample fetch or converter call; bounded so the scan stays linear. */
 const FUNCTION_CALL = /([a-z][a-z0-9_.]{0,63})\(([^()]{0,512})\)/g;
@@ -63,11 +63,20 @@ function collectFunctionRefs(arg: DirectiveArg, out: Set<string>): void {
   }
 }
 
-function collectSpoeRefs(directive: HaproxyDirective, files: FileLookup | undefined, out: Collector): void {
+/**
+ * @param directive - Any directive.
+ * @returns The file named by a `filter spoe … config <file>` line, or `undefined` for any other line.
+ */
+export function spoeConfigReference(directive: HaproxyDirective): string | undefined {
   const args = directive.args.map((a) => a.value);
-  if (args[0]?.toLowerCase() !== 'spoe') return;
+  if (directive.keyword.value.toLowerCase() !== 'filter' || args[0]?.toLowerCase() !== 'spoe') return undefined;
   const configIndex = args.findIndex((a) => a.toLowerCase() === 'config');
-  const reference = configIndex >= 0 ? args[configIndex + 1] : undefined;
+  return configIndex >= 0 ? args[configIndex + 1] : undefined;
+}
+
+function collectSpoeRefs(directive: HaproxyDirective, files: FileLookup | undefined, out: Collector): void {
+  if (directive.args[0]?.value.toLowerCase() !== 'spoe') return;
+  const reference = spoeConfigReference(directive);
   const read = reference ? files?.readReferenced?.(reference, MAX_SPOE_CONFIG_BYTES) : undefined;
   if (!read) {
     out.anyBackendMayBeUsed = true;

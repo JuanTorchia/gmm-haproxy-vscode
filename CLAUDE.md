@@ -145,7 +145,8 @@ gmm-haproxy-vscode/
 │   │   ├── references/
 │   │   │   └── referencesProvider.ts
 │   │   ├── rename/
-│   │   │   └── renameProvider.ts
+│   │   │   ├── renameProvider.ts  # refuses renames HAProxy would not load
+│   │   │   └── relatedConfigs.ts  # SPOE agent configs a rename has to follow
 │   │   ├── highlights/
 │   │   │   └── documentHighlightProvider.ts
 │   │   ├── folding/
@@ -153,7 +154,8 @@ gmm-haproxy-vscode/
 │   │   ├── codeactions/
 │   │   │   └── codeActionsProvider.ts
 │   │   ├── shared/
-│   │   │   ├── symbolResolver.ts  # shared by definition/references/rename/highlights
+│   │   │   ├── symbolMentions.ts  # every place a config names a section, ACL or server
+│   │   │   ├── symbolResolver.ts  # binds mentions to definitions, across files for rename; shared by definition/references/rename/highlights
 │   │   │   └── updateArgs.ts      # splits `update` lines into keywords/values (completion, hover, validation)
 │   │   ├── registry/
 │   │   │   ├── versionRegistry.ts # KNOWN_VERSIONS, VERSION_EOL, resolution
@@ -189,6 +191,7 @@ gmm-haproxy-vscode/
 │   └── dependabot.yml
 ├── test/
 │   ├── fixtures/                  # real HAProxy config files
+│   ├── haproxy/                   # runs `haproxy -c` (Docker) over every renamed fixture
 │   ├── __mocks__/                 # vscode-languageserver stubs for unit tests
 │   ├── integration/               # @vscode/test-electron
 │   └── <one directory per provider, mirroring server/src>

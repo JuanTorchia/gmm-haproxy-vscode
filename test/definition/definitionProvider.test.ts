@@ -84,7 +84,7 @@ describe('DefinitionProvider', () => {
     });
   });
 
-  describe('case-insensitive matching', () => {
+  describe('case-sensitive matching', () => {
     const text = [
       'frontend http',
       '    use_backend Web',
@@ -92,10 +92,9 @@ describe('DefinitionProvider', () => {
       '    balance roundrobin',
     ].join('\n');
 
-    it('matches backend name case-insensitively', () => {
-      const loc = getDefinition(text, 1, 18);
-      expect(loc).not.toBeNull();
-      expect(loc!.range.start.line).toBe(2);
+    it('does not match a name HAProxy tells apart by case', () => {
+      expect(getDefinition(text, 1, 18)).toBeNull();
+      expect(getDefinition(text.replace('Web', 'web'), 1, 18)?.range.start.line).toBe(2);
     });
   });
 

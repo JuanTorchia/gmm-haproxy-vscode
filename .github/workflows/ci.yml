@@ -59,6 +59,10 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Renamed configs load in HAProxy
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:haproxy
+
       - name: Real-world corpus
         if: matrix.os == 'ubuntu-latest'
         env:

@@ -16,10 +16,16 @@ describe('HAProxy 3.5 §2.2 quoting and escaping', () => {
   ])('reads %s as one argument with its full source range', (source) => {
     const line = prefix + source;
     const doc = parser.parse('frontend f\n' + line + ' # comment', uri);
-    expect(doc.sections[0]?.directives[0]?.args).toEqual([{
+    expect(doc.sections[0]?.directives[0]?.args).toEqual([expect.objectContaining({
       value: '%{+Q}o %t %s %{-Q}r',
       range: { startLine: 1, startCharacter: prefix.length, endLine: 1, endCharacter: line.length },
-    }]);
+    })]);
+  });
+
+  it('maps each decoded character to its source column only when quoting shifts them', () => {
+    const args = parser.parse('frontend f\n    use_backend "a b"\\ c plain', uri).sections[0]?.directives[0]?.args;
+    expect(args?.[0]).toMatchObject({ value: 'a b c', sourceColumns: [17, 18, 19, 21, 23] });
+    expect(args?.[1]).not.toHaveProperty('sourceColumns');
   });
 
   it.each([

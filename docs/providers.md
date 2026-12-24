@@ -181,25 +181,29 @@ The entire document is replaced with a single `TextEdit.replace` covering the fu
 
 **File:** `server/src/shared/symbolResolver.ts`
 
-Definition, references, document highlight, and rename all answer the same two questions, so they share one resolver instead of importing from each other:
+Definition, references, document highlight, and rename all need the names a config uses, so they share two helpers instead of importing from each other:
 
-- `resolveSymbolAtPosition(doc, position)` returns the named symbol under the cursor (`{ name, kind, scopeHeaderLine? }`) or `null`.
-- `collectOccurrences(doc, symbol)` returns every `{ range, isDefinition }` for that symbol in the document.
+- `shared/symbolMentions.ts`: `collectMentions(doc)` lists every place that names a section, ACL or server, with the role that says how the name is looked up.
+- `shared/symbolResolver.ts`: `SymbolTable` binds each mention to its definition over one or more documents; `findOccurrences(doc, position)` is the single-document shortcut.
 
-Name matching is case-insensitive and token-based, never substring text search.
+Name matching is case-sensitive, as in HAProxy, and token-based, never substring text search.
 
-| Kind | Definition | References | Scope |
-|------|------------|------------|-------|
-| `backend` | `backend <name>`, `listen <name>` | `use_backend <name>`, `default_backend <name>` | File |
-| `defaults` | `defaults <name>` | `from <name>` in section headers | File |
-| `acl` | `acl <name> …` | names in `if` / `unless` conditions, including `!<name>` | Owning section |
-| `server` | `server <name>`, `server-template <name>` | `use-server <name>` | Owning section |
-| `cache` | `cache <name>` | `http-request cache-use <name>`, `http-response cache-store <name>` | File |
-| `userlist` | `userlist <name>` | `http_auth(<name>)`, `http_auth_group(<name>)` | File |
-| `resolvers` | `resolvers <name>` | `server … resolvers <name>` | File |
-| `peers` | `peers <name>` | `stick-table … peers <name>` | File |
+| Symbol | Definition | References | Scope |
+|--------|------------|------------|-------|
+| Backend | `backend`, `listen` | `use_backend`, `default_backend`, `track <be>/<srv>`, `nbsrv(<be>)` and the other `be_*`/queue fetches, `srv_*(<be>/<srv>)`, `log backend@<be>`, `bind rhttp@<be>/<srv>`, `attach-srv`, `stats scope`, SPOE `use-backend` | Files |
+| Stick table | proxy with a `stick-table` | `table <t>` of `track-sc*`, `stick` and `filter bwlim-*`, `write-to`, `sc_*`, `src_*`, `table_*`, `in_table` | Files |
+| Frontend | `frontend`, `listen` | `fe_*(<fe>)`, `stats scope`, its stick table | Files |
+| `defaults` | `defaults <name>` | `from <name>` in section headers | Files |
+| ACL | `acl <name> …` | names in `if` / `unless` conditions, including `!<name>`, and `acl(<name>)` | Owning section |
+| Server | `server <name>`, `server-template <prefix>` | `use-server`, `track`, `srv_*()`; `<prefix><n>` for a template | Owning section, or `<be>/<srv>` |
+| Cache | `cache <name>` | `cache-use`, `cache-store`, `filter cache` | Files |
+| Userlist | `userlist <name>` | `http_auth(<name>)`, `http_auth_group(<name>)` anywhere | Files |
+| Resolvers | `resolvers <name>` | `resolvers <name>` on `server` and `default-server`, `do-resolve(<var>,<name>)`, `httpclient.resolvers.id` | Files |
+| Peers | `peers <name>` | `stick-table … peers <name>`, `<name>/<table>` | Files |
 
-Dynamic backend names such as `use_backend %[req.hdr(host)]` are not resolved. For negated ACL references the returned range excludes the `!`.
+Only rename loads other files; the other providers see the current document. A reference binds to a definition in its own file, else to the nearest one by directory, so `prod/` and `staging/` trees in one workspace stay apart. Several definitions at the same distance make the reference ambiguous.
+
+Dynamic names such as `use_backend %[req.hdr(host)]` are not resolved. For negated ACL references the returned range excludes the `!`.
 
 ---
 
@@ -237,13 +241,17 @@ Highlights all occurrences of the symbol under the cursor. The definition is ret
 
 **File:** `server/src/rename/renameProvider.ts`
 
-### Method: `prepareRename(doc: HaproxyDocument, position: Position): { range: Range; placeholder: string } | null`
+### Method: `prepareRename(doc, position, related?): { range: Range; placeholder: string } | null`
 
-Runs before the rename box opens (`F2`). Returns the range of the name under the cursor and the current name as placeholder, or `null` when the cursor is not on a renameable symbol, so VS Code shows "cannot rename" instead of opening the box.
+Runs before the rename box opens (`F2`). Returns the range of the name under the cursor and the current name as placeholder, or `null` when the cursor is not on a name some config defines (a keyword, a predefined ACL such as `TRUE`), so VS Code shows "cannot rename" instead of opening the box.
 
-### Method: `provideRename(doc: HaproxyDocument, position: Position, newName: string): WorkspaceEdit | null`
+### Method: `provideRename(doc, position, newName, related?): WorkspaceEdit | null`
 
-Returns one `WorkspaceEdit` that replaces every occurrence returned by `collectOccurrences` with `newName`. The edit is applied atomically and stays within the current document. For `!acl` references only the name is replaced, so the negation is preserved.
+Returns one `WorkspaceEdit` that replaces every mention of the symbol with `newName`, in the current document and in the related configs: the `*.cfg` files of the workspace folder (`WorkspaceIndex.documentsFor`) and the SPOE agent configs they load (`rename/relatedConfigs.ts`).
+
+It throws a `RenameError`, shown to the user, rather than return an edit HAProxy would not load: the new name is invalid or already taken by a config linked to this one, a reference is ambiguous, or quotes split the name inside a word. When a config was too large to check, the server applies the edit and shows a warning.
+
+`npm run test:haproxy` renames every definition of `test/fixtures/rename/` and checks each result with `haproxy -c` in Docker.
 
 ---
 

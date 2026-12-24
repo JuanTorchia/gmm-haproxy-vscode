@@ -10,13 +10,12 @@ export interface SourceRange {
 export interface Token {
   readonly value: string;
   readonly range: SourceRange;
+  /** Source column of each character of `value`; present only when quotes or escapes make them differ from the range. */
+  readonly sourceColumns?: readonly number[];
 }
 
 /** A parsed argument to a directive (keyword or quoted string). */
-export interface DirectiveArg {
-  readonly value: string;
-  readonly range: SourceRange;
-}
+export type DirectiveArg = Token;
 
 /** A single directive line inside a section, e.g. `option httplog` or `server web1 10.0.0.1:80`. */
 export interface HaproxyDirective {
