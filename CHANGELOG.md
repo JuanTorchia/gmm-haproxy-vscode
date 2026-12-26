@@ -13,6 +13,7 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ### Changed
 - The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
+- New extension icon, part of the shared GMM icon set.
 
 ### Fixed
 - The pre-release guard accepts a second consecutive pre-release. It compared the new version with the newest one published, and stopped when that was itself a pre-release instead of finding the last stable version.
