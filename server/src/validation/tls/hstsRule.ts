@@ -18,9 +18,8 @@ function hstsValue(directive: HaproxyDirective): DirectiveArg | undefined {
   return value;
 }
 
-/** Original source text of an argument, quotes included, when it sits on the directive's first line. */
-function sourceText(directive: HaproxyDirective, arg: DirectiveArg): string | undefined {
-  if (arg.range.startLine !== directive.range.startLine || arg.range.endLine !== arg.range.startLine) return undefined;
+/** Original source text of an argument, quotes included. */
+function sourceText(directive: HaproxyDirective, arg: DirectiveArg): string {
   return directive.raw.slice(arg.range.startCharacter, arg.range.endCharacter);
 }
 
@@ -28,11 +27,11 @@ function checkMaxAge(directive: HaproxyDirective, value: DirectiveArg, profile: 
   const match = MAX_AGE.exec(value.value);
   if (!match?.[1] || Number(match[1]) >= profile.hstsMinAge) return undefined;
   const source = sourceText(directive, value);
-  const fixed = source?.replace(MAX_AGE, (whole, age: string) => whole.replace(age, String(profile.hstsMinAge)));
+  const fixed = source.replace(MAX_AGE, (whole, age: string) => whole.replace(age, String(profile.hstsMinAge)));
   return tlsDiagnostic(TLS_RULES.hstsShortMaxAge, value.range,
     `Strict-Transport-Security max-age is ${match[1]} seconds; the Mozilla ${profile.name} profile asks for at ` +
     `least ${profile.hstsMinAge} (two years).`,
-    fixed ? { title: `Set max-age to ${profile.hstsMinAge}`, newText: fixed } : undefined);
+    { title: `Set max-age to ${profile.hstsMinAge}`, newText: fixed });
 }
 
 function terminatesHttps(section: HaproxySection, context: TlsRuleContext): boolean {

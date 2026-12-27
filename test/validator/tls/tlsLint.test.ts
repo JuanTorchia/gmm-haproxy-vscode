@@ -1,3 +1,4 @@
+import { it } from '@jest/globals';
 import * as fs from 'fs';
 import * as path from 'path';
 import { DEFAULT_TLS_LINT, TlsLintSettings, tlsLint } from '../../../server/src/validation/tls/tlsLint';
@@ -98,6 +99,59 @@ describe('tls-weak-protocol / tls-protocol-not-in-profile', () => {
     const diags = withCode(lint(MODERN, 'frontend fe', '    bind :443 ssl crt a.pem ssl-min-ver TLSv1.2'), 'tls-protocol-not-in-profile');
     expect(diags).toHaveLength(1);
     expect(diags[0]?.message).toContain('haproxy.tls.profile');
+  });
+});
+
+describe('protocol fixes that would break the config', () => {
+  const PROTOCOL_CODES = ['tls-weak-protocol', 'tls-protocol-not-in-profile'];
+
+  function protocolDiag(settings: TlsLintSettings, ...lines: string[]): Diagnostic | undefined {
+    return (lint(settings, ...lines)).find((d) => PROTOCOL_CODES.includes(String(d.code)));
+  }
+
+  const BIND = '    bind :443 ssl crt a.pem';
+  const cases: [string, TlsLintSettings, string[], string][] = [
+    ['ssl-max-ver on the same global line', DEFAULT_TLS_LINT,
+      ['global', '    ssl-default-bind-options ssl-min-ver TLSv1.0 ssl-max-ver TLSv1.1'], "'ssl-max-ver TLSv1.1' on line 2"],
+    ['ssl-max-ver on another global line', DEFAULT_TLS_LINT,
+      ['global', '    ssl-default-bind-options ssl-min-ver TLSv1.0', '    ssl-default-bind-options ssl-max-ver TLSv1.1'], "'ssl-max-ver TLSv1.1' on line 3"],
+    ['ssl-max-ver on a listener that inherits the global minimum', DEFAULT_TLS_LINT,
+      ['global', '    ssl-default-bind-options ssl-min-ver TLSv1.0', 'frontend fe', `${BIND} ssl-max-ver TLSv1.1`], "'ssl-max-ver TLSv1.1' on line 4"],
+    ['a global ssl-max-ver above a listener minimum', DEFAULT_TLS_LINT,
+      ['global', '    ssl-default-bind-options ssl-max-ver TLSv1.1', 'frontend fe', `${BIND} ssl-min-ver TLSv1.0`], "'ssl-max-ver TLSv1.1' on line 2"],
+    ['ssl-max-ver next to force-tlsv10', DEFAULT_TLS_LINT,
+      ['frontend fe', `${BIND} ssl-max-ver TLSv1.1 force-tlsv10`], "'ssl-max-ver TLSv1.1' on line 2"],
+    ['a server that inherits default-server', DEFAULT_TLS_LINT,
+      ['backend be', '    default-server ssl ssl-min-ver TLSv1.0', '    server s1 10.0.0.1:443 ssl-max-ver TLSv1.1'], "'ssl-max-ver TLSv1.1' on line 3"],
+    ['a server that inherits default-server from defaults', DEFAULT_TLS_LINT,
+      ['defaults', '    default-server ssl-max-ver TLSv1.1', 'backend be', '    server s1 10.0.0.1:443 ssl ssl-min-ver TLSv1.0'], "'ssl-max-ver TLSv1.1' on line 2"],
+    ['a maximum that cannot be read', DEFAULT_TLS_LINT,
+      ['frontend fe', `${BIND} ssl-min-ver TLSv1.0 ssl-max-ver "\${MAX}"`], "'ssl-max-ver ${MAX}' on line 2"],
+    ['ssl-max-ver under modern, without global options', MODERN,
+      ['frontend fe', `${BIND} ssl-max-ver TLSv1.2`], "'ssl-max-ver TLSv1.2' on line 2"],
+    ['ssl-max-ver under modern, on the global options', MODERN,
+      [...GOOD_GLOBAL, 'frontend fe', `${BIND} ssl-max-ver TLSv1.2`], "'ssl-max-ver TLSv1.2' on line 4"],
+    ['no-tlsv13 under modern, which ssl-min-ver would override', MODERN,
+      ['frontend fe', `${BIND} no-tlsv13`], "'no-tlsv13' on line 2"],
+    ['a global no-tlsv13 under modern', MODERN,
+      ['global', '    ssl-default-bind-options no-tlsv13', 'frontend fe', BIND], "'no-tlsv13' on line 2"],
+  ];
+  it.each(cases)('offers no fix with %s and names what to change first', (_label, settings, lines, blocker) => {
+    const diag = protocolDiag(settings, ...lines);
+    expect(diag?.data).toBeUndefined();
+    expect(diag?.message).toContain(blocker);
+  });
+
+  const safe: [string, string[]][] = [
+    ['a maximum the profile allows', ['frontend fe', `${BIND} ssl-min-ver TLSv1.0 ssl-max-ver TLSv1.2`]],
+    ['a listener that overrides the global maximum',
+      ['global', '    ssl-default-bind-options ssl-max-ver TLSv1.1', 'frontend fe', `${BIND} ssl-min-ver TLSv1.0 ssl-max-ver TLSv1.3`]],
+    ['a server maximum, for a listener fix',
+      ['global', '    ssl-default-bind-options ssl-min-ver TLSv1.0', 'backend be', '    server s1 10.0.0.1:443 ssl ssl-max-ver TLSv1.1']],
+    ['no-tlsv13 that ssl-min-ver already overrides', ['frontend fe', `${BIND} ssl-min-ver TLSv1.0 no-tlsv13`]],
+  ];
+  it.each(safe)('keeps the fix with %s', (_label, lines) => {
+    expect(protocolDiag(DEFAULT_TLS_LINT, ...lines)?.data).toBeDefined();
   });
 });
 

@@ -3,18 +3,20 @@ import { HaproxyDocument } from '../parser/ast';
 import { isTextFix } from '../validation/tls/tlsDiagnostics';
 
 /**
- * Directives where a direct text substitution is safe.
- * key = deprecated directive name (lowercase), value = replacement text.
+ * Deprecated or removed directives where a direct text substitution is safe.
+ * key = old directive name (lowercase), value = replacement text.
  */
 export const SAFE_REPLACEMENTS: Record<string, string> = {
   'option forceclose': 'option httpclose',
+  redispatch: 'option redispatch',
+  redisp: 'option redispatch',
 };
 
-/**
- * Diagnostic message substrings that identify a deprecation warning
- * where we can offer a safe quick-fix.
- */
-const DEPRECATED_MARKER = 'is deprecated since HAProxy';
+/** Diagnostic messages that name a deprecated directive or one the selected version refuses. */
+const OBSOLETE_DIRECTIVE = /^'([^']+)' (?:is deprecated since|was removed in) HAProxy/;
+
+/** Prefixes that invert or reset the keyword after them; the replacement keeps them. */
+const INVERSION_PREFIXES: ReadonlySet<string> = new Set(['no', 'default']);
 
 function textFixAction(uri: string, diag: Diagnostic, title: string, newText: string): CodeAction {
   return {
@@ -27,7 +29,7 @@ function textFixAction(uri: string, diag: Diagnostic, title: string, newText: st
 }
 
 /**
- * Provides "Quick Fix" code actions for deprecated HAProxy directives and for
+ * Provides "Quick Fix" code actions for deprecated or removed HAProxy directives and for
  * lint diagnostics that carry a safe replacement in `data` (TLS lint).
  *
  * Only offers fixes where the replacement is a safe 1:1 keyword substitution.
@@ -48,10 +50,7 @@ export class CodeActionsProvider {
         continue;
       }
       if (typeof diag.message !== 'string') continue;
-      if (!diag.message.includes(DEPRECATED_MARKER)) continue;
-
-      // Extract the directive name from the message: "'<name>' is deprecated..."
-      const match = /^'([^']+)' is deprecated/.exec(diag.message);
+      const match = OBSOLETE_DIRECTIVE.exec(diag.message);
       if (!match) continue;
 
       const directiveName = match[1].toLowerCase();
@@ -97,27 +96,15 @@ export class CodeActionsProvider {
       for (const directive of section.directives) {
         if (directive.keyword.range.startLine !== targetLine) continue;
 
-        const kw = directive.keyword.value.toLowerCase();
-        const firstArg = directive.args[0]?.value.toLowerCase();
-        const combined = firstArg ? `${kw} ${firstArg}` : kw;
+        const words = [directive.keyword, ...directive.args];
+        const first = INVERSION_PREFIXES.has(words[0].value.toLowerCase()) ? 1 : 0;
+        const matched = words.slice(first, first + directiveName.split(' ').length);
+        if (matched.map((w) => w.value.toLowerCase()).join(' ') !== directiveName) continue;
 
-        if (combined === directiveName || kw === directiveName) {
-          // Range: from start of keyword to end of first arg (if compound), or end of keyword
-          const endRange = (combined === directiveName && firstArg)
-            ? directive.args[0].range
-            : directive.keyword.range;
-
-          return {
-            start: {
-              line: directive.keyword.range.startLine,
-              character: directive.keyword.range.startCharacter,
-            },
-            end: {
-              line: endRange.endLine,
-              character: endRange.endCharacter,
-            },
-          };
-        }
+        return {
+          start: { line: targetLine, character: matched[0].range.startCharacter },
+          end: { line: targetLine, character: matched[matched.length - 1].range.endCharacter },
+        };
       }
     }
 

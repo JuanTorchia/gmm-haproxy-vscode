@@ -1,8 +1,13 @@
+import { it } from '@jest/globals';
+import manifest from '../../package.json';
 import { HaproxyParser } from '../../server/src/parser/parser';
 import { CodeActionsProvider, SAFE_REPLACEMENTS } from '../../server/src/codeactions/codeActionsProvider';
 import { ValidationProvider } from '../../server/src/validation/validator';
 import { VersionRegistry } from '../../server/src/registry/versionRegistry';
 import { Diagnostic, DiagnosticSeverity } from '../__mocks__/vscode-languageserver';
+
+/** The `haproxy.version` a user gets without configuring anything. */
+const DEFAULT_VERSION = manifest.contributes.configuration.properties['haproxy.version'].default;
 
 const parser = new HaproxyParser();
 const provider = new CodeActionsProvider();
@@ -85,33 +90,32 @@ describe('CodeActionsProvider', () => {
     });
   });
 
-  /**
-   * Smoke test: every entry in SAFE_REPLACEMENTS must have a matching directive
-   * in the data that actually generates a deprecation warning. This test catches
-   * the class of bug where a quick-fix key has no data backing it (silent no-op).
-   */
-  describe('SAFE_REPLACEMENTS smoke test — every key generates a real deprecation warning', () => {
+  describe('fixes offered for what the validator reports', () => {
     const registry = new VersionRegistry();
-    // 2.4 is the last release that still loads 'option forceclose' (deprecated); 2.5 refuses it.
-    const validator = new ValidationProvider(registry, '2.4');
 
-    for (const directiveName of Object.keys(SAFE_REPLACEMENTS)) {
-      it(`'${directiveName}' triggers a deprecation warning on version 2.4`, () => {
-        const [kw, ...args] = directiveName.split(' ');
-        const indent = '    ';
-        const line = args.length > 0
-          ? `${indent}${kw} ${args.join(' ')}`
-          : `${indent}${kw}`;
-        const text = `backend web\n${line}\n`;
-        const doc = parser.parse(text, 'test://smoke');
-        const diags = validator.validate(doc) as Diagnostic[];
-        const deprecationWarning = diags.find(
-          (d) => d.message.includes('is deprecated since HAProxy')
-                 && d.message.toLowerCase().includes(directiveName.toLowerCase())
-        );
-        expect(deprecationWarning).toBeDefined();
+    function fixed(line: string, version: string): string | undefined {
+      const text = `backend web\n    ${line}\n`;
+      const diagnostics = new ValidationProvider(registry, version).validate(parser.parse(text, 'test://actions')) as Diagnostic[];
+      const edit = getActions(text, diagnostics)[0]?.edit?.changes?.['test://actions']?.[0];
+      if (!edit) return undefined;
+      const source = text.split('\n')[edit.range.start.line] ?? '';
+      return (source.slice(0, edit.range.start.character) + edit.newText + source.slice(edit.range.end.character)).trim();
+    }
+
+    // 2.4 still loads 'option forceclose' with a warning; 2.5 and later refuse it.
+    for (const version of ['2.4', DEFAULT_VERSION]) {
+      it.each(Object.entries(SAFE_REPLACEMENTS))(`replaces '%s' on ${version}`, (name, replacement) => {
+        expect(fixed(name, version)).toBe(replacement);
       });
     }
+
+    it('keeps the prefix and the comment around the directive', () => {
+      expect(fixed('no option forceclose # legacy', DEFAULT_VERSION)).toBe('no option httpclose # legacy');
+    });
+
+    it('offers nothing for a removed directive without a one-to-one replacement', () => {
+      expect(fixed('reqdel ^X-Debug', DEFAULT_VERSION)).toBeUndefined();
+    });
   });
 });
 

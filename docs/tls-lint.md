@@ -63,7 +63,12 @@ justify them.
   `intermediate`; under `modern` that default is reported once on
   `ssl-default-bind-options` (or on each `ssl` keyword when there is no global
   default), unless `no-tlsv12` disables it. The fix replaces the version or adds
-  `ssl-min-ver TLSv1.3`.
+  `ssl-min-ver TLSv1.3`. It is left out, and the message names the option to
+  change first, when a line that inherits the new minimum has a lower
+  `ssl-max-ver` / `force-*` (HAProxy would not start: "all SSL/TLS versions are
+  disabled") or relies on `no-tlsv13` (HAProxy ignores it once `ssl-min-ver` is
+  set). Options merge as in HAProxy: `ssl-default-*-options`, then
+  `default-server`, then the line itself, within one file.
 - `tls-hsts-missing` is reported on `mode http` frontends/listens with a
   `bind … ssl`, only when no `http-response` / `http-after-response`
   `set-header`/`add-header Strict-Transport-Security` exists anywhere in the

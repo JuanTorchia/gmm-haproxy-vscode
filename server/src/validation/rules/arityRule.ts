@@ -18,8 +18,7 @@ const ARITY_SECTIONS: ReadonlySet<SectionType> = new Set<SectionType>([
 /**
  * Validates the argument count of directives annotated with `minArgs` / `maxArgs`.
  *
- * Counts the parsed arguments, so continuation lines are already joined. A
- * combined name such as `stats uri` consumes its second word from the
+ * Counts the parsed arguments. A combined name such as `stats uri` consumes its second word from the
  * arguments, which is subtracted. Any argument with an environment reference
  * may expand to zero or several words, so such lines are skipped rather than
  * guessed at.

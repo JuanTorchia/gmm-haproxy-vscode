@@ -4,7 +4,7 @@ import { isDynamicName } from '../shared/dynamicName';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateMixedDefaultsUse, validateUnreferencedSymbols } from './validatorCrossRef';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
-import { DocumentRuleContext, FileLookup, RuleContext, StickCounterLimit, removedMessage, ruleError } from './rules/shared';
+import { DocumentRuleContext, FileLookup, RuleContext, StickCounterLimit, removedMessage, ruleError, ruleWarning } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
 import { wrongSectionRule } from './rules/sectionRule';
 import { modeConflictRule } from './rules/modeRule';
@@ -124,7 +124,7 @@ export class ValidationProvider {
 
     // Surface parse errors first
     for (const err of doc.parseErrors) {
-      diagnostics.push(ruleError(err.range, err.message));
+      diagnostics.push((err.severity === 'error' ? ruleError : ruleWarning)(err.range, err.message));
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 

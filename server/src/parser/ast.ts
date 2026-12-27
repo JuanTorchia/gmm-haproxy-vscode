@@ -82,5 +82,7 @@ export interface HaproxyDocument {
 /** A non-fatal parse error. The parser continues despite these. */
 export interface ParseError {
   readonly message: string;
+  /** `warning` when HAProxy still loads the line, with a meaning the author may not expect. */
+  readonly severity: 'error' | 'warning';
   readonly range: SourceRange;
 }

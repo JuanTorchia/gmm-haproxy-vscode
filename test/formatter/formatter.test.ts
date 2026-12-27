@@ -19,6 +19,8 @@ describe('FormattingProvider', () => {
     ['foo\\\t  ', 'foo\\\t'],
     ['foo\\\\  ', 'foo\\\\'],
     ['foo\\\\\\  ', 'foo\\\\\\ '],
+    ['foo\\', 'foo\\'],
+    ['foo \\', 'foo \\'],
     ['foo # comment\\  ', 'foo # comment\\'],
     ['"foo  "   ', '"foo  "'],
     ["'unfinished  ", "'unfinished  "],

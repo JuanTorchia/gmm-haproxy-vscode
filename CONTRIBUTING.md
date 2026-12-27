@@ -127,7 +127,7 @@ Format: `type(scope): short description`
 | `docs` | Documentation only |
 | `chore` | Build, CI, dependencies |
 
-Example: `fix(parser): handle continuation lines at end of file`
+Example: `fix(parser): keep escaped spaces at end of file`
 
 All commits must pass: `npm run lint && npm run compile && npm run test:unit`.
 

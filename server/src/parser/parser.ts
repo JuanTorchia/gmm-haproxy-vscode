@@ -7,7 +7,7 @@ import {
   Token,
   ParseError,
 } from './ast';
-import { makeRange, readLogicalLine } from './tokenizer';
+import { TrailingBackslash, makeRange, scanLine } from './tokenizer';
 import { resolveDefaultsParents } from './defaultsInheritance';
 
 const SECTION_KEYWORDS = new Set<string>([
@@ -36,13 +36,12 @@ export class HaproxyParser {
     let currentSection: SectionBuilder | null = null;
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-      const logicalLine = readLogicalLine(lines, lineIndex);
-      if (!logicalLine) continue;
-
-      const startLineIndex = lineIndex;
-      const { tokens, endCharacter } = logicalLine;
       const rawLine = lines[lineIndex] ?? '';
-      lineIndex = logicalLine.endLineIndex;
+      const tokens: Token[] = [];
+      const { endCharacter, trailingBackslash } = scanLine(rawLine, tokens, lineIndex);
+      if (trailingBackslash) {
+        parseErrors.push(trailingBackslashError(trailingBackslash, makeRange(lineIndex, endCharacter - 1, lineIndex, endCharacter)));
+      }
 
       const firstToken = tokens[0];
       if (!firstToken) continue;
@@ -69,19 +68,20 @@ export class HaproxyParser {
           name,
           nameToken,
           fromToken,
-          makeRange(startLineIndex, 0, startLineIndex, rawLine.length)
+          makeRange(lineIndex, 0, lineIndex, rawLine.length)
         );
       } else if (currentSection) {
         currentSection.addDirective({
           keyword: firstToken,
           args: tokens.slice(1),
-          range: makeRange(startLineIndex, 0, lineIndex, endCharacter),
+          range: makeRange(lineIndex, 0, lineIndex, endCharacter),
           raw: rawLine,
         });
       } else {
         parseErrors.push({
           message: `Directive '${firstToken.value}' appears outside of any section.`,
-          range: makeRange(startLineIndex, 0, startLineIndex, rawLine.length),
+          severity: 'error',
+          range: makeRange(lineIndex, 0, lineIndex, rawLine.length),
         });
       }
     }
@@ -93,6 +93,13 @@ export class HaproxyParser {
     const sections = buildSections(sectionBuilders);
     return { uri, sections, parseErrors };
   }
+}
+
+function trailingBackslashError(kind: TrailingBackslash, range: SourceRange): ParseError {
+  const message = "HAProxy does not continue a line after '\\'. Write the whole directive on one line";
+  return kind === 'refused'
+    ? { message: `${message}.`, severity: 'error', range }
+    : { message: `${message}, or '\\\\' if the value ends in a backslash.`, severity: 'warning', range };
 }
 
 class SectionBuilder {

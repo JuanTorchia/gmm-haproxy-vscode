@@ -55,39 +55,22 @@ describe('HaproxyParser', () => {
     expect(directive?.args[0]?.value).toBe('50000');
   });
 
-  it('handles continuation lines', () => {
-    const text = `frontend http-in\n    bind *:80 \\\n        *:8080\n`;
-    const doc = parser.parse(text, 'test://continuation');
-    const directive = doc.sections[0]?.directives[0];
-    expect(directive?.keyword.value).toBe('bind');
-    expect(directive?.args).toHaveLength(2);
+  it('does not join lines after a trailing backslash, as HAProxy does not', () => {
+    const doc = parser.parse('frontend http-in\r\n    bind *:80 \\\r\n        crt a.pem\r\n', 'test://backslash');
+    expect(doc.sections[0]?.directives.map((d) => [d.keyword.value, ...d.args.map((t) => t.value)])).toEqual([
+      ['bind', '*:80'],
+      ['crt', 'a.pem'],
+    ]);
+    expect(doc.parseErrors).toEqual([{
+      message: "HAProxy does not continue a line after '\\'. Write the whole directive on one line.",
+      severity: 'error',
+      range: { startLine: 1, startCharacter: 14, endLine: 1, endCharacter: 15 },
+    }]);
   });
 
-  it('keeps continued directive keyword ranges on the starting line', () => {
-    const text = [
-      'frontend http-in',
-      '    http-request set-header X-Long value \\',
-      '        if { path_beg /api }',
-    ].join('\n');
-
-    const doc = parser.parse(text, 'test://continuation-range');
-    const directive = doc.sections[0]?.directives[0];
-
-    expect(directive?.keyword.value).toBe('http-request');
-    expect(directive?.keyword.range).toEqual({
-      startLine: 1,
-      startCharacter: 4,
-      endLine: 1,
-      endCharacter: 16,
-    });
-    expect(directive?.range.startLine).toBe(1);
-    expect(directive?.args[3]?.value).toBe('if');
-    expect(directive?.args[3]?.range).toEqual({
-      startLine: 2,
-      startCharacter: 8,
-      endLine: 2,
-      endCharacter: 10,
-    });
+  it('starts the section written after a trailing backslash', () => {
+    const doc = parser.parse('backend a\n    balance roundrobin \\\nbackend b\n', 'test://backslash-section');
+    expect(doc.sections.map((s) => s.name)).toEqual(['a', 'b']);
   });
 
   it('reports directive outside section as parse error', () => {
