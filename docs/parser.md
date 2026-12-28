@@ -28,7 +28,7 @@ split on /\r?\n/             — handle CRLF and LF
 for each line:
     stripComment()           — remove #-comments, respecting quoted strings
     trim()
-    line continuation        — join lines ending with backslash
+    trailing backslash       — ParseError; lines are never joined
     tokenizeLine()           — split into Token[] handling quoted strings
     ↓
 classify first token:
@@ -43,22 +43,17 @@ HaproxyDocument
 
 ---
 
-## Line Continuation
+## Trailing Backslash
 
-Lines ending with `\` are joined with the next line. This loop continues until the joined line does not end with `\`:
+HAProxy has no line continuation: it reads every physical line on its own, so the parser does too. A `\` that ends a line outside a comment adds a `ParseError`:
 
-```
-bind :443 \
-     ssl \
-     crt /etc/ssl/haproxy.pem
-```
+| Line | HAProxy | `severity` |
+|---|---|---|
+| `bind :443 ssl \` | Reads `\` as an argument and refuses it | `error` |
+| `http-request set-header X "a \` | Unmatched quote | `error` |
+| `http-request set-header X a\` | Loads; the value is `a\` | `warning` |
 
-becomes a single directive:
-```
-bind :443 ssl crt /etc/ssl/haproxy.pem
-```
-
-The `lineIndex` is advanced for each consumed continuation line, so source ranges remain accurate for the final joined line.
+A lone `\` is left out of the AST so that rules do not report it a second time as an argument. The rest of a split directive is parsed as a line of its own. `\\` and an escaped space (`a\ `) are not trailing backslashes.
 
 ---
 
@@ -181,4 +176,3 @@ HaproxyDocument {
 
 - Multi-word directive "keywords" (e.g. `option httplog`, `tcp-request connection accept`) are treated as single-keyword + args. Completion and validation work at the top-level keyword only (`option`, `tcp-request`). Sub-keyword completion is a planned enhancement.
 - `acl` lines are parsed as directives but ACL expressions are not semantically validated in v0.x.
-- Continuation lines use the final merged line's index for all tokens — individual argument ranges in continued lines may be slightly off.

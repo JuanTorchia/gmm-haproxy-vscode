@@ -119,6 +119,8 @@ Checks `bind`/`server` TLS options and the global `ssl-default-*` settings again
 | `tls-weak-dhparam` | Warning | `tune.ssl.default-dh-param 1024`, or a 1024-bit `ssl-dh-param-file` in the workspace | — |
 | `tls-session-tickets` | Information | Listeners without `no-tls-tickets` (and no `tls-ticket-keys`) | Add the option |
 
+A protocol quick fix is not offered when another option, such as a lower `ssl-max-ver`, would leave HAProxy unable to start; the message names the option to change first.
+
 Turn the lint off with `haproxy.tls.lint.enable`, drop single rules with `haproxy.tls.lint.disabledRules`, or silence one line:
 
 ```haproxy
@@ -199,10 +201,15 @@ Collapse and expand individual HAProxy sections to focus on what matters.
 
 ---
 
-### Quick Fix — Deprecated Directives
-Deprecated directives get a warning with a lightbulb quick fix. One click replaces the directive with the modern equivalent.
+### Quick Fix — Removed Directives
+A lightbulb quick fix replaces a directive HAProxy no longer loads when the new spelling does the same:
 
-![Quick fix for deprecated directive](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/08-code-action.png)
+| Directive | Removed in | Replaced with |
+|---|---|---|
+| `option forceclose` | 2.5 (deprecated before) | `option httpclose` |
+| `redispatch`, `redisp` | 2.1 | `option redispatch` |
+
+Other removed or deprecated directives, such as `reqrep`, need a rewrite: the diagnostic names what to use instead. TLS findings have their own [quick fixes](#tls-lint-mozilla-profiles).
 
 ---
 
@@ -231,6 +238,7 @@ One keypress (`Shift+Alt+F`) normalizes your entire config: section headers at c
 The parser follows HAProxy's [quoting and escaping rules](https://docs.haproxy.org/3.5/configuration.html#2.2).
 For example, `log-format foo\#bar` keeps the hash in the value, and `log-format "one "'two'` passes
 one argument. Format Document keeps a trailing space or tab protected by a backslash.
+HAProxy does not continue a line after a trailing `\`, so a directive split that way is an error.
 
 ---
 

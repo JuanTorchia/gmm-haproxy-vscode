@@ -24,17 +24,20 @@ describe('ValidationProvider', () => {
       expect(diags[0]?.message).toMatch(/unknown directive/i);
     });
 
-    it('reports continued unknown directive diagnostics on the starting line', () => {
-      const diags = validate([
-        'backend web',
-        '    notadirective foo \\',
-        '        bar',
-      ].join('\n')).filter((d) => d.severity === DiagnosticSeverity.Error);
+    it('reports a line split with a backslash on both halves, as HAProxy does', () => {
+      const diags = validate('frontend web\n    bind :443 ssl \\\n        crt /etc/haproxy/site.pem\n')
+        .filter((d) => d.severity === DiagnosticSeverity.Error);
 
-      expect(diags).toHaveLength(1);
-      expect(diags[0]?.message).toMatch(/unknown directive/i);
-      expect(diags[0]?.range.start.line).toBe(1);
-      expect(diags[0]?.range.start.character).toBe(4);
+      expect(diags.map((d) => [d.range.start.line, d.message])).toEqual([
+        [1, "HAProxy does not continue a line after '\\'. Write the whole directive on one line."],
+        [2, "Unknown directive 'crt'."],
+      ]);
+    });
+
+    it('warns when a trailing backslash becomes part of a value HAProxy loads', () => {
+      const diags = validate('backend web\n    http-request set-header X-A value\\\n');
+      expect(diags.filter((d) => d.severity === DiagnosticSeverity.Error)).toEqual([]);
+      expect(diags.find((d) => d.message.includes('does not continue a line'))?.severity).toBe(DiagnosticSeverity.Warning);
     });
 
     it('passes for known directive in correct section', () => {

@@ -1,44 +1,29 @@
 import { SourceRange, Token } from './ast';
 
-interface LogicalLine {
-  readonly tokens: Token[];
-  readonly endLineIndex: number;
-  readonly endCharacter: number;
-}
-
-interface LineBoundary {
-  readonly endCharacter: number;
-  readonly continued: boolean;
-  readonly commentStart?: number;
-}
-
 /**
- * Join only physical lines ending in an unquoted, unescaped continuation marker.
- * @param lines Physical source lines.
- * @param lineIndex Index of the first physical line to read.
- * @returns The logical line, or undefined for a blank or comment-only line.
+ * What a backslash left at the end of a line does. HAProxy never joins lines:
+ * `refused` when it stands alone or leaves a quote open, `literal` when it
+ * becomes the last character of a word.
  */
-export function readLogicalLine(lines: readonly string[], lineIndex: number): LogicalLine | undefined {
-  const tokens: Token[] = [];
-  let endLineIndex = lineIndex;
-  let boundary = scanLine(lines[endLineIndex] ?? '', tokens, endLineIndex);
-  if (!tokens.length && !boundary.continued) return undefined;
-  while (boundary.continued && endLineIndex + 1 < lines.length) {
-    endLineIndex++;
-    boundary = scanLine(lines[endLineIndex] ?? '', tokens, endLineIndex);
-  }
-  return { tokens, endLineIndex, endCharacter: boundary.endCharacter };
+export type TrailingBackslash = 'refused' | 'literal';
+
+interface LineScan {
+  /** End of the significant text (exclusive). */
+  readonly endCharacter: number;
+  readonly commentStart?: number;
+  readonly trailingBackslash?: TrailingBackslash;
 }
 
 /**
- * Find source boundaries before trimming. Only a bare final backslash continues a
- * line. An escaped space at the end of a word belongs to its source range.
+ * Splits a physical line into words. An escaped space at the end of a word
+ * belongs to its source range. A lone backslash at the end of the line is
+ * reported but is not a word, so rules do not take it for an argument.
  * @param line Physical source without a newline.
  * @param tokens Optional destination for decoded words.
  * @param lineIndex Zero-based physical line number.
- * @returns The end of significant text, continuation status and any comment offset.
+ * @returns The end of significant text, any comment offset and any trailing backslash.
  */
-export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineBoundary {
+export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineScan {
   let i = 0;
   let endCharacter = 0;
   while (i < line.length) {
@@ -46,11 +31,9 @@ export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineBou
       i++;
       continue;
     }
-    if (line[i] === '#') {
-      return { endCharacter: line.trimEnd().length, continued: false, commentStart: i };
-    }
+    if (line[i] === '#') return { endCharacter: line.trimEnd().length, commentStart: i };
     if (line[i] === '\\' && i === line.length - 1) {
-      return { endCharacter: line.length, continued: true };
+      return { endCharacter: line.length, trailingBackslash: 'refused' };
     }
 
     const start = i;
@@ -58,8 +41,9 @@ export function scanLine(line: string, tokens?: Token[], lineIndex = 0): LineBou
     i = word.end;
     endCharacter = i;
     tokens?.push(makeToken(line, word.value, makeRange(lineIndex, start, lineIndex, i)));
+    if (word.trailingBackslash) return { endCharacter, trailingBackslash: word.trailingBackslash };
   }
-  return { endCharacter, continued: false };
+  return { endCharacter };
 }
 
 function makeToken(line: string, value: string, range: SourceRange): Token {
@@ -69,15 +53,22 @@ function makeToken(line: string, value: string, range: SourceRange): Token {
   return { value, range, sourceColumns };
 }
 
+interface Word {
+  readonly value: string;
+  readonly end: number;
+  readonly trailingBackslash?: TrailingBackslash;
+}
+
 /** Decodes one word; `columns`, when given, receives the source column of each decoded character. */
-function readWord(line: string, start: number, columns?: number[]): { value: string; end: number } {
+function readWord(line: string, start: number, columns?: number[]): Word {
   let quote = '';
   let value = '';
+  let trailingBackslash: TrailingBackslash | undefined;
   let i = start;
   while (i < line.length) {
     const ch = line[i] ?? '';
     if (!quote && (ch === '#' || /\s/.test(ch))) break;
-    if (!quote && ch === '\\' && i === line.length - 1) break;
+    if (ch === '\\' && i === line.length - 1) trailingBackslash = quote ? 'refused' : 'literal';
 
     if (ch === quote) {
       quote = '';
@@ -95,7 +86,7 @@ function readWord(line: string, start: number, columns?: number[]): { value: str
     }
     i++;
   }
-  return { value, end: i };
+  return { value, end: i, trailingBackslash };
 }
 
 // Unknown escapes such as regular expression back-references retain the slash.

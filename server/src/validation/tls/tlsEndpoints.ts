@@ -36,6 +36,14 @@ const SSL_LINE_SIDES: ReadonlyMap<string, TlsSide> = new Map([
   ['server-template', 'server'],
 ]);
 
+/**
+ * @param directive - Any directive outside `global`.
+ * @returns The side it configures TLS for, or `undefined` when it is not a listener or server line.
+ */
+export function sideOf(directive: HaproxyDirective): TlsSide | undefined {
+  return SSL_LINE_SIDES.get(keywordOf(directive));
+}
+
 const GLOBAL_DEFAULT = /^ssl-default-(bind|server)-(options|ciphers|ciphersuites)$/;
 
 /**
@@ -57,7 +65,7 @@ export function collectTlsEndpoints(doc: HaproxyDocument): TlsEndpoints {
         if (match) globals.push({ side: match[1] as TlsSide, kind: match[2] as GlobalDefault['kind'], directive });
         continue;
       }
-      const side = SSL_LINE_SIDES.get(keyword);
+      const side = sideOf(directive);
       const sslToken = side ? findArg(directive.args, 'ssl') : undefined;
       if (side && sslToken) sslLines.push({ side, section, directive, sslToken });
     }

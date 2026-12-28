@@ -38,7 +38,7 @@ backend app-servers
 - Section headers at **column 0**, no leading whitespace.
 - Directives indented (any whitespace; normalized to 4 spaces by the formatter).
 - Comments: `#` to end of line. Inline comments are valid. `#` inside quoted strings is not a comment.
-- Line continuation: trailing `\` joins with the next line.
+- No line continuation: a trailing `\` does not join the next line, and HAProxy refuses a directive split that way.
 - Quoted strings support `\"` and `\\` escape sequences.
 
 ---

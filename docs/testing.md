@@ -85,7 +85,7 @@ Cover the following scenarios:
 | Basic section | Section type, name, directive count |
 | Multiple sections | All sections present, correct order |
 | Inline comments | Stripped correctly, not misidentified as directives |
-| Line continuation | `\` joins lines, resulting directive has correct args |
+| Trailing backslash | Lines are not joined; a `ParseError` marks the `\` |
 | Quoted strings | Quotes stripped from value, spaces in values preserved |
 | Directive outside section | Appears in `parseErrors`, not in any section |
 | Mode detection | `mode http` in section → `section.mode === 'http'` |

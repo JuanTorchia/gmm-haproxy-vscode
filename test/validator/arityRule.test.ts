@@ -115,19 +115,9 @@ describe('arity rule', () => {
     });
   });
 
-  describe('continuation lines', () => {
-    it('counts arguments carried onto the next physical line', () => {
-      expect(arityDiags('backend b\n    server web1 \\\n        10.0.0.1:80 check\n')).toHaveLength(0);
-    });
-
-    it('still reports a continued line that really is short', () => {
-      expect(arityDiags('backend b\n    server \\\n        web1\n')).toHaveLength(1);
-    });
-
-    it('reports extra arguments spread across lines', () => {
-      const range = arityDiags('frontend f\n    default_backend web \\\n        api\n')[0]?.range;
-      expect(range?.start).toEqual({ line: 2, character: 8 });
-    });
+  it('does not count a trailing backslash or the next line as arguments', () => {
+    expect(arityDiags('backend b\n    server web1 \\\n        10.0.0.1:80 check\n')).toHaveLength(1);
+    expect(arityDiags('frontend f\n    default_backend web \\\n')).toHaveLength(0);
   });
 
   describe('environment substitution', () => {

@@ -8,6 +8,11 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+### Fixed
+- A line that ends in `\` is an error. HAProxy does not continue lines, so `bind :443 ssl \` followed by `crt site.pem` does not load, but the extension joined both lines and reported nothing. When the backslash is part of a value HAProxy accepts, such as `set-header X a\`, it is a warning.
+- The TLS protocol quick fixes no longer leave a config HAProxy refuses to start ("all SSL/TLS versions are disabled") when a lower `ssl-max-ver` applies to the line, the global defaults or a `default-server`, nor turn TLS 1.3 back on where `no-tlsv13` disabled it. The fix is left out and the message names the option to change first.
+- The quick fix for `option forceclose` appears with the default HAProxy version. It was only offered when validating against 2.4, because later versions report the directive as removed instead of deprecated. `redispatch` and `redisp` have a quick fix too, and `no option forceclose` keeps its `no`.
+
 ## [0.15.8] - 2026-12-28
 
 ### Added

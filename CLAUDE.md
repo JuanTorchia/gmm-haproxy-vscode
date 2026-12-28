@@ -94,7 +94,7 @@ gmm-haproxy-vscode/
 │   │   ├── workspaceIndex.ts      # *.cfg of the workspace folder, for cross-file references (conf.d)
 │   │   ├── parser/
 │   │   │   ├── parser.ts          # AST construction (sections, directives, mode)
-│   │   │   ├── tokenizer.ts       # comments, continuations, quoting, token ranges
+│   │   │   ├── tokenizer.ts       # comments, trailing backslashes, quoting, token ranges
 │   │   │   └── ast.ts             # readonly node types
 │   │   ├── validation/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
@@ -106,6 +106,7 @@ gmm-haproxy-vscode/
 │   │   │   │   ├── tlsLint.ts     # composes the TLS rules, settings, disabled rules
 │   │   │   │   ├── tlsEndpoints.ts      # ssl-default-* globals + `ssl` bind/server lines
 │   │   │   │   ├── tlsDiagnostics.ts    # rule IDs, severities, quick-fix data
+│   │   │   │   ├── versionRange.ts      # merged min/max per line; whether a new minimum still loads
 │   │   │   │   ├── protocolRule.ts, cipherRule.ts, hstsRule.ts,
 │   │   │   │   ├── bindFlagRules.ts, dhparamRule.ts
 │   │   │   │   └── ciphers.ts     # cipher-string classification (shared with nginx)
@@ -191,7 +192,7 @@ gmm-haproxy-vscode/
 │   └── dependabot.yml
 ├── test/
 │   ├── fixtures/                  # real HAProxy config files
-│   ├── haproxy/                   # runs `haproxy -c` (Docker) over every renamed fixture
+│   ├── haproxy/                   # runs `haproxy -c` (Docker) over renamed fixtures and quick-fixed configs
 │   ├── __mocks__/                 # vscode-languageserver stubs for unit tests
 │   ├── integration/               # @vscode/test-electron
 │   └── <one directory per provider, mirroring server/src>
@@ -590,7 +591,7 @@ All snippets use tabstops `${1:placeholder}` for every variable field.
 - Case-sensitive directives.
 - Section headers at column 0, directives indented (any whitespace, normalize to 4 spaces).
 - Comments: `#` to end of line. Inline comments are valid.
-- Continuation lines: trailing `\` joins with next line.
+- No continuation lines: HAProxy does not join a line ending in `\` with the next one.
 - Quoted strings support `\"` and `\\` escapes.
 
 ## Sections
@@ -619,6 +620,8 @@ if a rule ships with a different severity than documented here, one of the two i
 | Rule | Severity | Implemented in |
 |---|---|---|
 | Unknown directive in any section | Error | `validator.ts` |
+| Line ending in a lone `\`, or in `\` inside open quotes (HAProxy does not join lines) | Error | `parser/parser.ts` |
+| Word ending in an unescaped `\` at the end of a line (HAProxy loads it as part of the value) | Warning | `parser/parser.ts` |
 | Directive used in wrong section (e.g. `server` in `frontend`) | Error | `rules/sectionRule.ts` |
 | Frontend directive in a `backend` or the reverse, which HAProxy ignores (`option httplog` in `backend`; exceptions in `data/proxy-capability.ts`) | Warning | `rules/sectionRule.ts` |
 | `tcp-request content capture` in a `backend` | Error | `rules/actionRule.ts` |
@@ -735,7 +738,7 @@ All commits authored as:
 ## Commit Convention
 Format: `type(scope): description`
 - `feat(hover)`: add version badge to hover docs
-- `fix(parser)`: handle continuation lines with CRLF endings
+- `fix(parser)`: keep escaped spaces with CRLF endings
 - `perf(server)`: cache AST invalidation on partial edits only
 - `chore(deps)`: bump esbuild to 0.28.0
 - `test(validator)`: add 2.4 deprecation rule coverage
