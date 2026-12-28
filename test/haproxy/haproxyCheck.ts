@@ -5,7 +5,7 @@ import path from 'path';
 import { Files } from '../rename/renameFixtures';
 
 /** Pinned like the other CI inputs; HAProxy itself decides whether a config loads. */
-const IMAGE = process.env.HAPROXY_IMAGE ?? 'haproxy:3.4.10';
+export const IMAGE = process.env.HAPROXY_IMAGE ?? 'haproxy:3.4.10';
 /** Checks one case directory, writing `ok` or HAProxy's output on one line; `-L` names the local peer so `peers` sections are kept. */
 const CHECK_ONE = 'cd "/cases/$1"; if out=$(haproxy -L local -c -f "$(cat .load)" 2>&1); then echo ok; else echo "$out" | tr "\\n" " "; echo; fi > "/tmp/$1"';
 /** Checks four cases at a time and prints the results in case order. */
