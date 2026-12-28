@@ -8,28 +8,31 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
-### Added
-- Maintainers can explicitly publish a fresh `major.minor.patch` version to the pre-release channel on both VS Code Marketplace and Open VSX. The manual workflows require `main`, the exact manifest version, an exact confirmation phrase and a registry channel check; stable tag releases keep their existing path.
-
-### Changed
-- The README and release policy now expose the Monday stable cadence, one-release-per-week limit, 72-hour unchanged pre-release window, reset and emergency rules, required promotion evidence, and the repository checks that support each claim.
-
 ### Fixed
 - A line that ends in `\` is an error. HAProxy does not continue lines, so `bind :443 ssl \` followed by `crt site.pem` does not load, but the extension joined both lines and reported nothing. When the backslash is part of a value HAProxy accepts, such as `set-header X a\`, it is a warning.
 - The TLS protocol quick fixes no longer leave a config HAProxy refuses to start ("all SSL/TLS versions are disabled") when a lower `ssl-max-ver` applies to the line, the global defaults or a `default-server`, nor turn TLS 1.3 back on where `no-tlsv13` disabled it. The fix is left out and the message names the option to change first.
 - The quick fix for `option forceclose` appears with the default HAProxy version. It was only offered when validating against 2.4, because later versions report the directive as removed instead of deprecated. `redispatch` and `redisp` have a quick fix too, and `no option forceclose` keeps its `no`.
-- The pre-release guard accepts a second consecutive pre-release. It compared the new version with the newest one published, and stopped when that was itself a pre-release instead of finding the last stable version.
-- Rename (`F2`) no longer leaves a config HAProxy refuses to load. It now follows every reference to the name: stick tables (`track-sc0 … table`, `sc_http_req_rate(0,<table>)`, `stick on … table`, `write-to`), `track <backend>/<server>`, `http_auth(<userlist>)` in any rule, `do-resolve(…,<resolvers>)`, `default-server … resolvers`, `filter cache`, `<peers>/<table>`, sample fetches such as `nbsrv(<backend>)`, servers created by `server-template`, and the `use-backend` line of SPOE agents. Frontends can be renamed too.
-- Rename, go to definition, find references and highlights tell `api` from `API`, as HAProxy does. Renaming one of them used to rename both.
-- Rename edits the other `*.cfg` files of the workspace folder that refer to the name (`haproxy -f conf.d/`). Files that define the name themselves are separate configs and are left alone.
+
+## [0.15.8] - 2026-12-28
+
+### Added
+- Rename (`F2`) works on frontends and on servers created by `server-template`.
+- Rename edits the other `*.cfg` files of the workspace folder that refer to the name, for configs loaded with `haproxy -f conf.d/`. Files that define the same name themselves are treated as separate configs and left alone.
+
+### Changed
 - Rename is refused, with the reason, when the new name is invalid or already taken, when a reference could belong to two configs, or when nothing defines the name (a predefined ACL such as `TRUE`).
+- A frontend directive in a `backend`, or a backend directive in a `frontend`, is a warning instead of an error when HAProxy ignores it and loads the config. Examples: `option httplog`, `timeout client`, `bind` or `use_backend` in a backend, and `balance` or `timeout server` in a frontend. Directives HAProxy refuses are still errors: `server` in a frontend, `bind` in `defaults` and, from HAProxy 3.2 on, on/off options such as `option dontlognull` in a backend.
+- `tcp-request content capture` in a backend is now an error, because HAProxy does not load it.
+
+### Fixed
+- Rename no longer leaves behind references that stop HAProxy from loading the config. It now updates:
+  - stick tables: `track-sc0 ... table`, `sc_http_req_rate(0,<table>)`, `stick on ... table`, `write-to` and `<peers>/<table>`
+  - backends and servers: `track <backend>/<server>`, sample fetches such as `nbsrv(<backend>)`, and the `use-backend` line of SPOE agents
+  - other sections: `http_auth(<userlist>)`, `do-resolve(...,<resolvers>)`, `default-server ... resolvers` and `filter cache`
+- Rename, Go to Definition, Find References and highlights are case-sensitive, as HAProxy is. Renaming `api` no longer renames `API` too.
 - Words inside an anonymous ACL, such as `is_api` in `{ path_beg is_api }`, are no longer taken for ACL names.
 - `no log` no longer reports "'log' requires an address or 'global'". A `log` line without a target is still an error.
-- A frontend directive in a `backend`, or a backend directive in a `frontend`, is a warning instead of an error when HAProxy ignores it and loads the config: `option httplog`, `option tcplog`, `timeout client`, `bind`, `monitor-uri` or `use_backend` in a backend, `balance` or `timeout server` in a frontend. `unique-id-header` in a backend is not reported, as in HAProxy. What HAProxy refuses is still an error: `server` in a frontend, `bind` in `defaults`, and, from HAProxy 3.2 on, on/off options such as `option dontlognull` in a backend.
-- `tcp-request content capture` in a backend is an error, because HAProxy does not load it.
-
-### Security
-- Updated the transitive development dependencies `parse5` and `semver` to patched releases so the root `npm audit --audit-level=high` gate passes after newly disclosed denial-of-service advisories.
+- `unique-id-header` in a backend is no longer reported, because HAProxy accepts it.
 
 ## [0.15.5] — 2026-12-21
 
