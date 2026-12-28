@@ -1084,6 +1084,16 @@ export const GLOBAL_DIRECTIVES: DirectiveDef[] = [
     category: 'ssl',
   },
 
+  {
+    // Registered in src/vars.c but absent from configuration.txt, so the keyword index cannot provide it.
+    name: 'tune.vars.check-max-size',
+    signature: 'tune.vars.check-max-size <size>',
+    description: 'Limit the memory used by variables of the "check" scope, in bytes and without a unit suffix. Default: 0 (unlimited).',
+    sections: GLOBAL,
+    since: '2.2',
+    category: 'misc',
+  },
+
   // ─── HAPEE MODULE SYSTEM ──────────────────────────────────────────────────
   // HAProxy Enterprise (HAPEE) directives for loading dynamic modules.
 
