@@ -27,12 +27,12 @@ function writeCase(root: string, index: number, { load, files }: LoadCase): void
 }
 
 /** One result per case: `ok` or the output of `haproxy -c`. */
-export function check(cases: readonly LoadCase[]): string[] {
+export function check(cases: readonly LoadCase[], image = IMAGE): string[] {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'haproxy-check-'));
   try {
     fs.chmodSync(root, 0o755);
     cases.forEach((c, i) => writeCase(root, i, c));
-    const args = ['run', '--rm', '--network', 'none', '-v', `${root}:/cases:ro`, IMAGE, 'sh', '-c', CHECK_ALL];
+    const args = ['run', '--rm', '--network', 'none', '-v', `${root}:/cases:ro`, image, 'sh', '-c', CHECK_ALL];
     const run = spawnSync('docker', args, { encoding: 'utf8' });
     if (run.status !== 0) throw new Error(`docker failed: ${run.stderr}`);
     return run.stdout.trimEnd().split('\n');

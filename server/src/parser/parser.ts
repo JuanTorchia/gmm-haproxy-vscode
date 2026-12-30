@@ -34,6 +34,7 @@ export class HaproxyParser {
     const parseErrors: ParseError[] = [];
 
     let currentSection: SectionBuilder | null = null;
+    let conditionalDepth = 0;
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       const rawLine = lines[lineIndex] ?? '';
@@ -47,7 +48,12 @@ export class HaproxyParser {
       if (!firstToken) continue;
       const keyword = firstToken.value.toLowerCase();
 
-      if (PREPROCESSOR_DIRECTIVES.has(keyword)) continue;
+      if (PREPROCESSOR_DIRECTIVES.has(keyword)) {
+        if (keyword === '.if') conditionalDepth++;
+        else if (keyword === '.endif' && conditionalDepth > 0) conditionalDepth--;
+        continue;
+      }
+      const inConditional = conditionalDepth > 0;
 
       if (SECTION_KEYWORDS.has(keyword)) {
         if (currentSection) {
@@ -68,7 +74,8 @@ export class HaproxyParser {
           name,
           nameToken,
           fromToken,
-          makeRange(lineIndex, 0, lineIndex, rawLine.length)
+          makeRange(lineIndex, 0, lineIndex, rawLine.length),
+          inConditional
         );
       } else if (currentSection) {
         currentSection.addDirective({
@@ -76,6 +83,7 @@ export class HaproxyParser {
           args: tokens.slice(1),
           range: makeRange(lineIndex, 0, lineIndex, endCharacter),
           raw: rawLine,
+          ...(inConditional || currentSection.conditional ? { conditional: true } : {}),
         });
       } else {
         parseErrors.push({
@@ -110,7 +118,8 @@ class SectionBuilder {
     private readonly name: string,
     private readonly sectionNameToken: Token | undefined,
     private readonly fromToken: Token | undefined,
-    private readonly headerRange: SourceRange
+    private readonly headerRange: SourceRange,
+    readonly conditional: boolean
   ) {}
 
   get sectionType(): SectionType {
@@ -152,6 +161,7 @@ class SectionBuilder {
       headerRange: this.headerRange,
       directives: this.directives,
       mode,
+      ...(this.conditional ? { conditional: true } : {}),
     };
   }
 }

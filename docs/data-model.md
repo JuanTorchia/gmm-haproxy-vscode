@@ -84,6 +84,7 @@ interface HaproxySection {
   headerRange: SourceRange;            // position of the section header line
   directives: readonly HaproxyDirective[];
   mode: 'http' | 'tcp' | undefined;   // resolved from 'mode' directive or inherited from defaults
+  conditional?: true;                  // the header is inside a '.if' block, so HAProxy may skip it
 }
 ```
 
