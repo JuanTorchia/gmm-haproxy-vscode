@@ -128,7 +128,7 @@ function validateSnippet(
   if (!section || entry.value.trim().length === 0 || /^\{\{/.test(entry.value.trim())) return [];
   const source = `${section} kubernetes-ingress-snippet\n${entry.value}`;
   const parsed = new HaproxyParser().parse(source, 'inmemory://kubernetes-ingress-snippet.cfg');
-  const diagnostics = new ValidationProvider(registry, haproxyVersion).validate(parsed);
+  const diagnostics = new ValidationProvider(registry, haproxyVersion, { fragment: true }).validate(parsed);
   return diagnostics.filter((item) => item.range.start.line > 0).map((item) => ({
     ...item,
     source: SOURCE,

@@ -8,6 +8,15 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 
 ## [Unreleased]
 
+### Added
+- Names HAProxy refuses to load are reported, with a link to the first definition:
+  - A `frontend`, `backend`, `listen` or `defaults` section that shares its name with another kind of section, such as `frontend app` and `backend app`: a warning for HAProxy 3.1 and 3.2, an error from 3.3 on, nothing before.
+  - Two sections of the same kind with the same name, and a `listen` that repeats the name of a `frontend` or `backend`: an error. A `listen` after a `backend` is only an error from 3.1 on.
+  - `from <name>` when two `defaults` sections have that name, and, from 3.1 on, a `defaults` that replaces one already used through `from`.
+  - Two servers with the same name in one section, including the names `server-template` generates. With an explicit `id` on one of them, it is a warning in 3.1 and 3.2 and an error from 3.3 on.
+- Conditions that use an ACL the section does not declare are an error, such as `use_backend api if is_api` without `acl is_api`. The message says when the ACL is declared further down, differs only in case, or is an `and`, which HAProxy does not have. Predefined ACLs such as `TRUE` and `METH_GET` are accepted.
+- Lines inside `.if` blocks, names set by a variable and templates with branches are left out of these checks, because the loaded config may differ.
+
 ### Fixed
 - A line that ends in `\` is an error. HAProxy does not continue lines, so `bind :443 ssl \` followed by `crt site.pem` does not load, but the extension joined both lines and reported nothing. When the backslash is part of a value HAProxy accepts, such as `set-header X a\`, it is a warning.
 - The TLS protocol quick fixes no longer leave a config HAProxy refuses to start ("all SSL/TLS versions are disabled") when a lower `ssl-max-ver` applies to the line, the global defaults or a `default-server`, nor turn TLS 1.3 back on where `no-tlsv13` disabled it. The fix is left out and the message names the option to change first.

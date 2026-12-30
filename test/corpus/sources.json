@@ -7,6 +7,7 @@
       "include": "^(dev/sse-latency|examples|tests/conf)/.*\\.cfg$",
       "knownInvalid": [
         "tests/conf/ports.cfg",
+        "tests/conf/test-address-syntax.cfg",
         "tests/conf/test-fwlc.cfg"
       ],
       "limit": 60,
@@ -42,6 +43,10 @@
       "revision": "f8f802b544cf0783b17bb8e8c41d2ba63ee742d6",
       "license": "Apache-2.0 (fetched only, not redistributed)",
       "include": "^e2e/.*/(?!spoefile)[^/]+\\.cfg$",
+      "knownInvalid": [
+        "e2e/tests/storage_maps/data/haproxy.cfg",
+        "e2e/tests/storage_ssl_certificates/data/haproxy.cfg"
+      ],
       "limit": 100,
       "kind": "haproxy",
       "version": "3.5"

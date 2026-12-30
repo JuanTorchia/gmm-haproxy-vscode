@@ -45,6 +45,9 @@ All messages follow the pattern: *what is wrong* + *how to fix it*.
 | Deprecated | Warning | `'redispatch' is deprecated since HAProxy 2.4. Use 'option redispatch' instead.` |
 | Wrong section | Error | `'server' is not valid in a 'frontend' section. Valid sections: listen, backend.` |
 | Directive of the other proxy type | Warning | `'use_backend' is ignored because a 'backend' section has no frontend capability. Remove it or move it to one of: frontend, listen.` |
+| Name shared by two kinds of proxy | Warning in 3.1–3.2, Error from 3.3 | `backend 'app' has the same name as frontend 'app' on line 1. HAProxy 3.3 and later do not load the config. Rename one of them.` |
+| Repeated server | Error | `Server 's' is already defined on line 2 of this section. HAProxy does not load the config. Give each server its own name.` |
+| Undeclared ACL | Error | `ACL 'is_api' is not declared in this section, so HAProxy does not load the config. Add 'acl is_api <criterion>' above this line.` |
 | HTTP-only in TCP | Error | `'option httplog' requires HTTP mode but this section is in TCP mode.` |
 | TCP-only in HTTP | Error | `'tcp-request connection' requires TCP mode but this section is in HTTP mode.` |
 

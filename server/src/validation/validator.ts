@@ -13,6 +13,7 @@ import { timeoutValueRule } from './rules/timeoutRule';
 import { portRangeRule } from './rules/portRule';
 import { arityRule } from './rules/arityRule';
 import { updateRule } from './rules/updateRule';
+import { nameRules } from './rules/nameRules';
 import { ruleOrderRule } from './rules/ruleOrderRule';
 import { unreachableBackendRule } from './rules/unreachableBackendRule';
 import { unusedAclRule } from './rules/unusedAclRule';
@@ -85,6 +86,11 @@ export interface ValidationOptions {
    * Without it, cross-references resolve within the document only.
    */
   readonly workspace?: ConfigSymbols;
+  /**
+   * The document is only part of a section, such as a Kubernetes Ingress snippet, so the
+   * ACLs it uses may be declared in the rest of it.
+   */
+  readonly fragment?: boolean;
   /** Reference time for certificate expiry. Defaults to the current time. */
   readonly now?: Date;
 }
@@ -133,6 +139,9 @@ export class ValidationProvider {
       this.validateSection(section, diagnostics, stickCounters);
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
+
+    diagnostics.push(...nameRules(doc, this.registry, this.version, this.options.fragment === true));
+    if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics.slice(0, MAX_DIAGNOSTICS);
 
     const symbols = this.crossReferenceSymbols(doc);
     validateCrossReferences(doc, symbols, diagnostics);

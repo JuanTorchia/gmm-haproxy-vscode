@@ -171,6 +171,39 @@ export interface DocumentRuleContext {
   readonly files?: FileLookup;
 }
 
+/** What a rule about names HAProxy resolves while loading may read beyond the document. */
+export interface NameRuleContext {
+  /**
+   * @param version - A HAProxy version such as `3.3`.
+   * @returns Whether the config is validated against that version or a later one.
+   */
+  isAtLeast(version: string): boolean;
+}
+
+/** Characters HAProxy accepts in proxy, server and ACL names. Anything else is an expansion or a template placeholder. */
+const PLAIN_NAME = /^[\w.:-]{1,256}$/;
+
+/**
+ * @param name - Name as written in the config.
+ * @returns Whether it is a literal HAProxy name, comparable with others.
+ */
+export function isPlainName(name: string): boolean {
+  return PLAIN_NAME.test(name);
+}
+
+/**
+ * Links a diagnostic to the line it conflicts with.
+ *
+ * @param diagnostic - Diagnostic to extend.
+ * @param uri - Document of the related line.
+ * @param range - Range of the related line.
+ * @param message - What is there.
+ * @returns The diagnostic with its related information.
+ */
+export function withRelated(diagnostic: Diagnostic, uri: string, range: SourceRange, message: string): Diagnostic {
+  return { ...diagnostic, relatedInformation: [{ location: { uri, range: toRange(range) }, message }] };
+}
+
 /** Section types that hold proxy rules (`acl`, `http-request`, `use_backend`, …). */
 export const PROXY_SECTIONS: ReadonlySet<SectionType> = new Set<SectionType>(['frontend', 'backend', 'listen']);
 

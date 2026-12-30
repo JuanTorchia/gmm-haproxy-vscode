@@ -24,6 +24,11 @@ export interface HaproxyDirective {
   readonly range: SourceRange;
   /** Raw text of the line (for formatting). */
   readonly raw: string;
+  /**
+   * HAProxy may skip the line, or apply it to another section: it is inside a `.if` block,
+   * or the last section header above it is.
+   */
+  readonly conditional?: true;
 }
 
 /** Known HAProxy top-level section types. */
@@ -69,6 +74,8 @@ export interface HaproxySection {
    * Undefined if not yet resolved.
    */
   readonly mode: 'http' | 'tcp' | undefined;
+  /** The section header is inside a `.if` block, so HAProxy may skip it. */
+  readonly conditional?: true;
 }
 
 /** Top-level parse result for a single HAProxy config document. */
