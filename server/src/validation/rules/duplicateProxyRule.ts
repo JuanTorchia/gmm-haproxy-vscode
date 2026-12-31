@@ -43,7 +43,7 @@ function conflict(current: NamedSection, earlier: readonly NamedSection[], conte
   const { section, name, capabilities } = current;
   const same = earlier.find((e) => sameKind(capabilities, e.capabilities, context));
   if (same) {
-    return withRelated(ruleError(name.range,
+    return withRelated(ruleError('duplicate-proxy', name.range,
       `${section.type} '${section.name}' has the same name as ${describe(same)}, so HAProxy does not load the config. ` +
       'Rename one of them or merge the two sections.'), uri, same.name.range, `First '${section.name}'`);
   }
@@ -53,7 +53,7 @@ function conflict(current: NamedSection, earlier: readonly NamedSection[], conte
   const consequence = refused
     ? `HAProxy ${SHARED_NAME_REFUSED_SINCE} and later do not load the config`
     : `HAProxy warns about it, and ${SHARED_NAME_REFUSED_SINCE} and later do not load the config`;
-  return withRelated((refused ? ruleError : ruleWarning)(name.range,
+  return withRelated((refused ? ruleError : ruleWarning)('duplicate-proxy', name.range,
     `${section.type} '${section.name}' has the same name as ${describe(other)}. ${consequence}. Rename one of them.`),
   uri, other.name.range, `First '${section.name}'`);
 }
@@ -72,7 +72,7 @@ class DefaultsNames {
     const last = matches[matches.length - 1];
     if (last) this.referenced.add(last);
     if (!from || !first?.nameToken || !second) return undefined;
-    return withRelated(ruleError(from.range,
+    return withRelated(ruleError('ambiguous-defaults', from.range,
       `'from ${from.value}' is ambiguous: defaults '${from.value}' is defined on lines ` +
       `${matches.map((m) => m.headerRange.startLine + 1).join(' and ')}, so HAProxy does not load the config. ` +
       'Rename one of them.'), this.uri, first.nameToken.range, `First defaults '${from.value}'`);
@@ -83,7 +83,7 @@ class DefaultsNames {
     this.seen.set(name.value, [...earlier, section]);
     const used = earlier.find((e) => this.referenced.has(e));
     if (!used?.nameToken || !this.context.isAtLeast(DEFAULTS_REDEFINITION_REFUSED_SINCE)) return undefined;
-    return withRelated(ruleError(name.range,
+    return withRelated(ruleError('redefined-defaults', name.range,
       `defaults '${name.value}' replaces the one on line ${used.headerRange.startLine + 1}, which 'from ${name.value}' ` +
       'already uses, so HAProxy does not load the config. Rename one of them.'),
     this.uri, used.nameToken.range, `First defaults '${name.value}'`);

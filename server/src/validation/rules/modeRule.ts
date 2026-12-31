@@ -24,14 +24,14 @@ export function modeConflictRule(directive: HaproxyDirective, context: RuleConte
   const out: Diagnostic[] = [];
   if (sectionType === 'defaults' || isIgnoredForCapability(context)) return out;
   if (definition.httpOnly && sectionMode === 'tcp' && definition.name.startsWith(OPTION_PREFIX)) {
-    out.push(ruleWarning(directive.keyword.range,
+    out.push(ruleWarning('mode-conflict', directive.keyword.range,
       `'${definition.name}' is ignored in TCP mode: HAProxy only applies it to 'mode http' sections. ` +
       "Remove it or switch the section to 'mode http'."));
   } else if (definition.httpOnly && sectionMode === 'tcp') {
-    out.push(ruleError(directive.keyword.range, `'${definition.name}' requires HTTP mode but this section is in TCP mode.`));
+    out.push(ruleError('mode-conflict', directive.keyword.range, `'${definition.name}' requires HTTP mode but this section is in TCP mode.`));
   }
   if (definition.tcpOnly && sectionMode === 'http') {
-    out.push(ruleError(directive.keyword.range, `'${definition.name}' requires TCP mode but this section is in HTTP mode.`));
+    out.push(ruleError('mode-conflict', directive.keyword.range, `'${definition.name}' requires TCP mode but this section is in HTTP mode.`));
   }
   return out;
 }

@@ -79,7 +79,9 @@ are hand-written (with the branch's `src/` as evidence). `catalog-drift.yml` run
 gmm-haproxy-vscode/
 ├── client/
 │   ├── src/
-│   │   └── extension.ts
+│   │   ├── extension.ts
+│   │   ├── falsePositiveAction.ts  # "Report false positive" quick fix (client only: JetBrains does not get it)
+│   │   └── falsePositiveReport.ts  # issue URL: rule ID and versions, never config content
 │   ├── package.json
 │   └── tsconfig.json
 ├── server/
@@ -99,6 +101,7 @@ gmm-haproxy-vscode/
 │   │   ├── validation/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
 │   │   │   ├── validatorCrossRef.ts
+│   │   │   ├── ruleIds.ts         # rule IDs, published as `Diagnostic.code`; stable once released
 │   │   │   ├── configSymbols.ts   # names a config defines/references (routing, tables, track, fetches, SPOE)
 │   │   │   ├── suppression.ts     # gmm-lint-disable-line / -next-line comments
 │   │   │   ├── certificates/      # cert-* diagnostics (docs/certificates.md)

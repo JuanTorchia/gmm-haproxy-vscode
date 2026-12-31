@@ -18,6 +18,7 @@ import { registerHaproxyDetection } from './haproxyDetectionController';
 import { createStartOnce, StartOnce, startWhenHaproxyAppears } from './lazyLanguageServer';
 import { registerRatingPrompt } from './ratingPromptController';
 import { registerGitHubCommand } from './githubCommand';
+import { appendFalsePositiveActions, registerReportFalsePositiveCommand } from './falsePositiveAction';
 import { filterCertViewLenses, isCertViewInstalled, OPEN_IN_CERTVIEW_COMMAND, openInCertView } from './certView';
 
 let client: LanguageClient | undefined;
@@ -83,6 +84,8 @@ function createLanguageClient(context: ExtensionContext): LanguageClient {
         const lenses = await next(document, token);
         return lenses ? filterCertViewLenses(lenses, isCertViewInstalled()) : lenses;
       },
+      provideCodeActions: async (document, range, actionContext, token, next) =>
+        appendFalsePositiveActions(await next(document, range, actionContext, token), actionContext),
     },
   };
 
@@ -126,6 +129,7 @@ function registerCommands(
 
   context.subscriptions.push(commands.registerCommand(OPEN_IN_CERTVIEW_COMMAND, openInCertView));
   context.subscriptions.push(registerGitHubCommand());
+  context.subscriptions.push(registerReportFalsePositiveCommand(context));
 
   context.subscriptions.push(
     commands.registerCommand('haproxy.selectVersion', async () => {

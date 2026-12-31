@@ -14,5 +14,5 @@ export function deprecationRule(directive: HaproxyDirective, context: RuleContex
   if (!registry.isDeprecated(definition.name, version, sectionType)) return [];
 
   const message = `'${definition.name}' is deprecated since HAProxy ${definition.deprecatedSinceVersion ?? '?'}.`;
-  return [ruleWarning(directive.keyword.range, definition.migration ? `${message} ${definition.migration}` : message)];
+  return [ruleWarning('deprecated-directive', directive.keyword.range, definition.migration ? `${message} ${definition.migration}` : message)];
 }

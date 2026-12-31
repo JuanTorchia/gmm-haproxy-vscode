@@ -50,7 +50,7 @@ export function unusedAclRule(doc: HaproxyDocument): Diagnostic[] {
     const used = collectUsedNames(section);
     for (const [name, range] of collectDefinitions(section)) {
       if (used.has(name)) continue;
-      const diagnostic = ruleInfo(range,
+      const diagnostic = ruleInfo('unused-acl', range,
         `ACL '${name}' is defined but never used in an if/unless condition in this section. ` +
         'Reference it in a rule or remove it.');
       diagnostic.tags = [DiagnosticTag.Unnecessary];

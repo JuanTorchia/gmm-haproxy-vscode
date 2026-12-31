@@ -46,7 +46,7 @@ export function arityRule(directive: HaproxyDirective, context: RuleContext): Di
     const message = required.length > 0
       ? `'${definition.name}' requires ${joinAnd(required)}; missing: ${joinAnd(missing)}. ${usage}`
       : `'${definition.name}' requires at least ${plural(minArgs)} but got ${args.length}. ${usage}`;
-    return [ruleError(directive.keyword.range, message)];
+    return [ruleError('missing-argument', directive.keyword.range, message)];
   }
 
   const firstExtra = maxArgs === undefined ? undefined : args[maxArgs];
@@ -55,6 +55,7 @@ export function arityRule(directive: HaproxyDirective, context: RuleContext): Di
     const bound = minArgs === maxArgs ? 'exactly' : 'at most';
     return [
       ruleError(
+        'extra-argument',
         { ...firstExtra.range, endLine: last.range.endLine, endCharacter: last.range.endCharacter },
         `'${definition.name}' takes ${bound} ${plural(maxArgs)} but got ${args.length}. Remove the extra ` +
           `${args.length - maxArgs === 1 ? 'argument' : 'arguments'}. ${usage}`

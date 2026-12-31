@@ -2,6 +2,7 @@ import * as path from 'path';
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, SectionType, SourceRange } from '../../parser/ast';
 import { DirectiveDefinition, RemovedDirective, VersionRegistry } from '../../registry/versionRegistry';
+import { RuleId } from '../ruleIds';
 
 /**
  * Everything a per-directive validation rule may read beyond the directive itself.
@@ -53,34 +54,37 @@ export function toRange(r: SourceRange): Range {
 /**
  * Builds an error diagnostic — the config will not load.
  *
+ * @param code - Rule ID.
  * @param range - Source range to underline.
  * @param message - What is wrong and how to fix it.
  * @returns The diagnostic.
  */
-export function ruleError(range: SourceRange, message: string): Diagnostic {
-  return { severity: DiagnosticSeverity.Error, range: toRange(range), message, source: 'haproxy' };
+export function ruleError(code: RuleId, range: SourceRange, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Error, range: toRange(range), message, source: 'haproxy', code };
 }
 
 /**
  * Builds a warning diagnostic — the config loads but may behave unexpectedly.
  *
+ * @param code - Rule ID.
  * @param range - Source range to underline.
  * @param message - What is wrong and how to fix it.
  * @returns The diagnostic.
  */
-export function ruleWarning(range: SourceRange, message: string): Diagnostic {
-  return { severity: DiagnosticSeverity.Warning, range: toRange(range), message, source: 'haproxy' };
+export function ruleWarning(code: RuleId, range: SourceRange, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Warning, range: toRange(range), message, source: 'haproxy', code };
 }
 
 /**
  * Builds an information diagnostic — a suggestion; the config loads and behaves as written.
  *
+ * @param code - Rule ID.
  * @param range - Source range to underline.
  * @param message - What is wrong and how to fix it.
  * @returns The diagnostic.
  */
-export function ruleInfo(range: SourceRange, message: string): Diagnostic {
-  return { severity: DiagnosticSeverity.Information, range: toRange(range), message, source: 'haproxy' };
+export function ruleInfo(code: RuleId, range: SourceRange, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Information, range: toRange(range), message, source: 'haproxy', code };
 }
 
 /**

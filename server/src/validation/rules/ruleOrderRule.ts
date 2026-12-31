@@ -72,7 +72,7 @@ export function ruleOrderRule(doc: HaproxyDocument): Diagnostic[] {
       if (!rule) continue;
       const after = findShadowingRule(rule, seen);
       if (after) {
-        const diagnostic = ruleWarning(directive.keyword.range, misplacedMessage(rule, after));
+        const diagnostic = ruleWarning('rule-order', directive.keyword.range, misplacedMessage(rule, after));
         diagnostic.relatedInformation = [{
           location: { uri: doc.uri, range: toRange(after.directive.keyword.range) },
           message: `'${after.family}' rule that HAProxy evaluates after the misplaced '${rule.family}' rule`,

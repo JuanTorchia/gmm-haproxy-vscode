@@ -26,10 +26,10 @@ function shadowed(
   const line = catchAll.range.startLine + 1;
   const target = catchAll.args[0]?.value ?? '';
   const diagnostic = kw === USE_BACKEND
-    ? ruleWarning(directive.keyword.range,
+    ? ruleWarning('unreachable-backend', directive.keyword.range,
       `This 'use_backend' can never match: 'use_backend ${target}' on line ${line} has no condition and ` +
       `catches every request first. Add an 'if'/'unless' condition to line ${line} or move this rule above it.`)
-    : ruleInfo(directive.keyword.range,
+    : ruleInfo('unused-default-backend', directive.keyword.range,
       `'default_backend' is never used: 'use_backend ${target}' on line ${line} has no condition and ` +
       `catches every request. Add a condition to line ${line} or remove one of the two.`);
   diagnostic.relatedInformation = [{

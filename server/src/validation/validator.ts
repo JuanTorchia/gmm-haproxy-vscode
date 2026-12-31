@@ -1,8 +1,9 @@
 import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
-import { HaproxyDocument, HaproxySection, HaproxyDirective } from '../parser/ast';
+import { HaproxyDocument, HaproxySection, HaproxyDirective, SourceRange } from '../parser/ast';
 import { isDynamicName } from '../shared/dynamicName';
 import { VersionRegistry, VERSION_EOL } from '../registry/versionRegistry';
 import { validateCrossReferences, validateMixedDefaultsUse, validateUnreferencedSymbols } from './validatorCrossRef';
+import { RuleId } from './ruleIds';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './configSymbols';
 import { DocumentRuleContext, FileLookup, RuleContext, StickCounterLimit, removedMessage, ruleError, ruleWarning } from './rules/shared';
 import { deprecationRule } from './rules/deprecationRule';
@@ -125,12 +126,13 @@ export class ValidationProvider {
         range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
         message: `HAProxy ${this.registry.resolveVersion(this.version)} reached end of life (${eolDate}). Consider upgrading to 3.2 LTS or 3.4 LTS.`,
         source: 'haproxy',
+        code: 'version-eol' satisfies RuleId,
       });
     }
 
     // Surface parse errors first
     for (const err of doc.parseErrors) {
-      diagnostics.push((err.severity === 'error' ? ruleError : ruleWarning)(err.range, err.message));
+      diagnostics.push((err.severity === 'error' ? ruleError : ruleWarning)(err.rule, err.range, err.message));
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 
@@ -189,7 +191,7 @@ export class ValidationProvider {
         if (dir.keyword.value.toLowerCase() !== 'use-server') continue;
         const a = dir.args[0];
         if (a && !isDynamicName(a.value) && !definedServers.has(a.value.toLowerCase())) {
-          out.push(ruleError(a.range,
+          out.push(ruleError('undefined-server', a.range,
             `'${a.value}' is referenced by 'use-server' but no server named '${a.value}' is defined in this section.`));
         }
       }
@@ -212,7 +214,7 @@ export class ValidationProvider {
     const def = candidates.map((name) => this.registry.getDirective(name, this.version, section.type)).find(Boolean);
 
     if (!def) {
-      out.push(ruleError(target.keyword.range, this.unresolvedMessage(candidates)));
+      out.push(this.unresolved(target.keyword.range, candidates));
       return;
     }
 
@@ -232,9 +234,9 @@ export class ValidationProvider {
   }
 
   /** Explains why a directive did not resolve: removed, not yet available, or unknown. */
-  private unresolvedMessage(candidates: readonly string[]): string {
+  private unresolved(range: SourceRange, candidates: readonly string[]): Diagnostic {
     const removed = candidates.map((name) => this.registry.getRemovedDirective(name, this.version)).find(Boolean);
-    if (removed) return removedMessage(removed, this.version);
+    if (removed) return ruleError('removed-directive', range, removedMessage(removed, this.version));
 
     const kwName = candidates[candidates.length - 1];
     const combinedName = candidates.length > 1 ? (candidates[candidates.length - 2]) : null;
@@ -245,8 +247,8 @@ export class ValidationProvider {
     const useCombined = combinedName !== null && (combinedSince !== undefined || this.hasCombinedNames(kwName));
     const displayName = useCombined ? combinedName : kwName;
     return nearestVersion
-      ? `Unknown directive '${displayName}'. It may be available since HAProxy ${nearestVersion}.`
-      : `Unknown directive '${displayName}'.`;
+      ? ruleError('unavailable-directive', range, `Unknown directive '${displayName}'. It may be available since HAProxy ${nearestVersion}.`)
+      : ruleError('unknown-directive', range, `Unknown directive '${displayName}'.`);
   }
 
   private hasCombinedNames(kwName: string): boolean {
