@@ -68,6 +68,8 @@ export interface HaproxySection {
   /** Token for the named defaults section inherited via `from <name>` in the section header. Absent if not specified. */
   readonly from?: Token;
   readonly headerRange: SourceRange;
+  /** Words of the header after the section name, e.g. `from base`. */
+  readonly headerArgs: readonly Token[];
   readonly directives: readonly HaproxyDirective[];
   /**
    * Inherited mode from `mode` directive in this section (or 'defaults' section).

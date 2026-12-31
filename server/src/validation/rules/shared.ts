@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { HaproxyDirective, SectionType, SourceRange } from '../../parser/ast';
+import { HaproxyDirective, HaproxyDocument, SectionType, SourceRange } from '../../parser/ast';
 import { DirectiveDefinition, RemovedDirective, VersionRegistry } from '../../registry/versionRegistry';
 
 /**
@@ -171,13 +171,34 @@ export interface DocumentRuleContext {
   readonly files?: FileLookup;
 }
 
-/** What a rule about names HAProxy resolves while loading may read beyond the document. */
-export interface NameRuleContext {
+/** What a rule about lines HAProxy refuses while loading may read beyond the document. */
+export interface VersionContext {
   /**
    * @param version - A HAProxy version such as `3.3`.
    * @returns Whether the config is validated against that version or a later one.
    */
   isAtLeast(version: string): boolean;
+}
+
+/**
+ * @param registry - Registry used to compare versions.
+ * @param version - HAProxy version being validated against.
+ * @returns The context for that version, or the nearest known one.
+ */
+export function versionContext(registry: VersionRegistry, version: string): VersionContext {
+  const resolved = registry.resolveVersion(version);
+  return { isAtLeast: (other) => registry.compareVersions(resolved, other) >= 0 };
+}
+
+/** Branches and loops of Jinja, Go templates and ERB, as in `haproxy.cfg.j2`. `{%[src]}` is a HAProxy log format instead. */
+const TEMPLATE_BLOCK = /\{%[-+]?\s|\{\{-?\s*(?:if|else|range|with|end)\b|<%/;
+
+/**
+ * @param doc - Parsed document.
+ * @returns Whether it is a template with branches or loops, whose output HAProxy loads instead.
+ */
+export function isTemplate(doc: HaproxyDocument): boolean {
+  return doc.sections.some((section) => section.directives.some((directive) => TEMPLATE_BLOCK.test(directive.raw)));
 }
 
 /** Characters HAProxy accepts in proxy, server and ACL names. Anything else is an expansion or a template placeholder. */
