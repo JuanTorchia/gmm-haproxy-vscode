@@ -329,7 +329,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-plugin-security": "4.2.1",
-    "glob": "15.0.5",
+    "glob": "15.0.14",
     "globals": "17.15.0",
     "jest": "30.5.2",
     "jest-util": "30.5.1",
