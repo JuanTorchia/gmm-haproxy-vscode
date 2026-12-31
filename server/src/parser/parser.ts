@@ -75,6 +75,7 @@ export class HaproxyParser {
           nameToken,
           fromToken,
           makeRange(lineIndex, 0, lineIndex, rawLine.length),
+          tokens.slice(nameToken ? 2 : 1),
           inConditional
         );
       } else if (currentSection) {
@@ -119,6 +120,7 @@ class SectionBuilder {
     private readonly sectionNameToken: Token | undefined,
     private readonly fromToken: Token | undefined,
     private readonly headerRange: SourceRange,
+    private readonly headerArgs: readonly Token[],
     readonly conditional: boolean
   ) {}
 
@@ -159,6 +161,7 @@ class SectionBuilder {
       nameToken: this.sectionNameToken,
       from: this.fromToken,
       headerRange: this.headerRange,
+      headerArgs: this.headerArgs,
       directives: this.directives,
       mode,
       ...(this.conditional ? { conditional: true } : {}),

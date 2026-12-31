@@ -119,6 +119,7 @@ gmm-haproxy-vscode/
 │   │   │       ├── portRule.ts
 │   │   │       ├── sectionRule.ts
 │   │   │       ├── timeoutRule.ts
+│   │   │       ├── oldSyntaxRule.ts        # old forms HAProxy refuses; no setting either
 │   │   │       ├── nameRules.ts            # composes the three rules below; no setting, HAProxy refuses these
 │   │   │       ├── duplicateProxyRule.ts
 │   │   │       ├── duplicateServerRule.ts
@@ -643,6 +644,9 @@ if a rule ships with a different severity than documented here, one of the two i
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | HAPEE `update` line: missing `id`/`url` or a keyword without its value | Error | `rules/updateRule.ts` |
 | HAPEE `update` line: undocumented keyword, mutually exclusive keywords | Warning | `rules/updateRule.ts` |
+| Address in a `listen`/`frontend` header (2.4 accepts it when the section is empty) | Error | `rules/oldSyntaxRule.ts` |
+| `\r\n` headers or body after the version in `option httpchk` (from 2.8) | Error | `rules/oldSyntaxRule.ts` |
+| Server port that is a range, `http`/`https` or part of a URL; from 3.0, a port followed by a path, punctuation or letters | Error | `rules/oldSyntaxRule.ts` |
 | Two `frontend`, `backend` or `listen` sections of the same kind with one name (`listen` after `backend`: from 3.1) | Error | `rules/duplicateProxyRule.ts` |
 | Different kinds of proxy section with one name (`frontend app` + `backend app`, `defaults` included) | Warning in 3.1–3.2, Error from 3.3 | `rules/duplicateProxyRule.ts` |
 | `from` that matches two `defaults`; `defaults` redefined after a `from` used it (from 3.1) | Error | `rules/duplicateProxyRule.ts` |
@@ -667,8 +671,8 @@ in use, so no backend is reported as unreferenced.
 
 Duplicate names and undeclared ACLs are checked within one document: another file of the workspace may belong to a
 separate config. Lines and sections the parser marks `conditional` (inside `.if`, or below a header that is) never
-produce these diagnostics, and an ACL declared in one counts as declared. `test/haproxy/names.haproxy.test.ts`
-compares the errors with `haproxy -c` on 3.0 and 3.4.
+produce these diagnostics, nor the old-syntax ones, and an ACL declared in one counts as declared. `test/haproxy/names.haproxy.test.ts`
+compares the errors with `haproxy -c` on 3.0 and 3.4; `oldSyntax.haproxy.test.ts` does it on 2.4, 2.8 and 3.4.
 
 The TLS lint is gated by `haproxy.tls.lint.enable` / `haproxy.tls.lint.disabledRules` and checks against
 `haproxy.tls.profile`. Its rule IDs, settings, suppression comments and messages are a contract shared with

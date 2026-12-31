@@ -46,6 +46,6 @@ function parseSpoe(uri: string, text: string): HaproxyDocument {
   return {
     uri,
     parseErrors: [],
-    sections: [{ type: 'unknown', name: '', headerRange: makeRange(0, 0, 0, 0), directives, mode: undefined }],
+    sections: [{ type: 'unknown', name: '', headerRange: makeRange(0, 0, 0, 0), headerArgs: [], directives, mode: undefined }],
   };
 }
