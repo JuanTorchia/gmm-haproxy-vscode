@@ -47,28 +47,28 @@ export function actionKeywordRule(directive: HaproxyDirective, context: RuleCont
   const counter = TRACK_SC.exec(actionName);
   if (counter) {
     const message = trackScProblem(actionName, Number(counter[1]), context);
-    if (message) return [ruleError(actionArg.range, message)];
+    if (message) return [ruleError('stick-counter-limit', actionArg.range, message)];
   }
   // track-sc3 and above only exist when tune.stick-counters allocates them; they behave as track-sc0.
   const lookupName = counter && Number(counter[1]) >= DEFAULT_STICK_COUNTERS ? 'track-sc0' : actionName;
   const action = ACTION_CATALOG.find((a) => a.name === lookupName);
 
   if (!action) {
-    return [ruleError(actionArg.range, `Unknown ${resolvedName} action '${actionArg.value}'.`)];
+    return [ruleError('unknown-action', actionArg.range, `Unknown ${resolvedName} action '${actionArg.value}'.`)];
   }
   if (registry.compareVersions(version, action.since) < 0) {
-    return [ruleError(actionArg.range,
+    return [ruleError('unavailable-action', actionArg.range,
       `'${actionName}' is not available in HAProxy ${version}; it was added in HAProxy ${action.since}. Raise haproxy.version or use another action.`)];
   }
   if (!action.rulesets[mapping.key]) {
-    return [ruleError(actionArg.range, `'${actionName}' is not a valid action for '${resolvedName}'.`)];
+    return [ruleError('invalid-action', actionArg.range, `'${actionName}' is not a valid action for '${resolvedName}'.`)];
   }
   if (resolvedName === 'tcp-request content' && actionName === 'capture' && context.sectionType === 'backend') {
-    return [ruleError(actionArg.range,
+    return [ruleError('wrong-section', actionArg.range,
       "'tcp-request content capture' is not allowed in a 'backend' section, which has no frontend capability. Move it to a frontend or listen section.")];
   }
   if (action.deprecated && registry.compareVersions(version, action.deprecated) >= 0) {
-    return [ruleWarning(actionArg.range, `'${actionName}' is deprecated since HAProxy ${action.deprecated}.`)];
+    return [ruleWarning('deprecated-action', actionArg.range, `'${actionName}' is deprecated since HAProxy ${action.deprecated}.`)];
   }
   return [];
 }

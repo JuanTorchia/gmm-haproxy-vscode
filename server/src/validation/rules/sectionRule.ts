@@ -23,12 +23,13 @@ export function wrongSectionRule(directive: HaproxyDirective, context: RuleConte
   if (definition.sections.includes(sectionType)) return [];
 
   const removed = context.registry.getRemovedDirective(definition.name, context.version, sectionType);
-  if (removed) return [ruleError(directive.keyword.range, removedMessage(removed, context.version))];
+  if (removed) return [ruleError('removed-directive', directive.keyword.range, removedMessage(removed, context.version))];
 
   if (isIgnoredForCapability(context)) {
     if (ACCEPTED_WITHOUT_CAPABILITY.has(definition.name)) return [];
     return [
       ruleWarning(
+        'ignored-directive',
         directive.keyword.range,
         `'${definition.name}' is ignored because a '${sectionType}' section has no ${otherProxyType(context)} capability. ` +
           `Remove it or move it to one of: ${definition.sections.filter((s) => PROXY_TYPES.has(s)).join(', ')}.`
@@ -37,6 +38,7 @@ export function wrongSectionRule(directive: HaproxyDirective, context: RuleConte
   }
   return [
     ruleError(
+      'wrong-section',
       directive.keyword.range,
       `'${definition.name}' is not valid in a '${sectionType}' section. Valid sections: ${definition.sections.join(', ')}.`
     ),

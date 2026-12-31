@@ -87,6 +87,7 @@ export class HaproxyParser {
         });
       } else {
         parseErrors.push({
+          rule: 'directive-outside-section',
           message: `Directive '${firstToken.value}' appears outside of any section.`,
           severity: 'error',
           range: makeRange(lineIndex, 0, lineIndex, rawLine.length),
@@ -106,8 +107,8 @@ export class HaproxyParser {
 function trailingBackslashError(kind: TrailingBackslash, range: SourceRange): ParseError {
   const message = "HAProxy does not continue a line after '\\'. Write the whole directive on one line";
   return kind === 'refused'
-    ? { message: `${message}.`, severity: 'error', range }
-    : { message: `${message}, or '\\\\' if the value ends in a backslash.`, severity: 'warning', range };
+    ? { rule: 'line-continuation', message: `${message}.`, severity: 'error', range }
+    : { rule: 'line-continuation', message: `${message}, or '\\\\' if the value ends in a backslash.`, severity: 'warning', range };
 }
 
 class SectionBuilder {

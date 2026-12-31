@@ -56,7 +56,7 @@ export function missingFileRule(doc: HaproxyDocument, context: DocumentRuleConte
       for (const ref of referencesIn(directive.args)) {
         if (++checked > MAX_REFERENCES) return out;
         if (isFound(ref.path, files)) continue;
-        out.push(ruleInfo(ref.range,
+        out.push(ruleInfo('missing-file', ref.range,
           `File '${ref.path}' was not found next to this config or in the workspace. ` +
           'HAProxy refuses to start if it is missing on the load balancer. ' +
           "If it only exists in production, disable this check with 'haproxy.validate.missingFiles'."));

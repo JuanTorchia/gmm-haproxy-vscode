@@ -90,7 +90,7 @@ export function missingTimeoutRule(doc: HaproxyDocument): Diagnostic[] {
     const missing = missingTimeouts(section, state);
     if (missing.length === 0) continue;
     const names = missing.map((m) => `'timeout ${m}'`).join(', ');
-    out.push(ruleWarning(section.nameToken?.range ?? section.headerRange,
+    out.push(ruleWarning('missing-timeout', section.nameToken?.range ?? section.headerRange,
       `${section.type} '${section.name}' has no ${names}, neither here nor in its defaults section. ` +
       'HAProxy warns about missing timeouts and idle connections may never be closed. ' +
       `Set ${names} here or in defaults (e.g. 'timeout ${missing[0]} 30s').`));

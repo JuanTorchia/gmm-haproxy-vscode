@@ -62,6 +62,7 @@ describe('HaproxyParser', () => {
       ['crt', 'a.pem'],
     ]);
     expect(doc.parseErrors).toEqual([{
+      rule: 'line-continuation',
       message: "HAProxy does not continue a line after '\\'. Write the whole directive on one line.",
       severity: 'error',
       range: { startLine: 1, startCharacter: 14, endLine: 1, endCharacter: 15 },

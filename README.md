@@ -212,6 +212,9 @@ A lightbulb quick fix replaces a directive HAProxy no longer loads when the new 
 
 Other removed or deprecated directives, such as `reqrep`, need a rewrite: the diagnostic names what to use instead. TLS findings have their own [quick fixes](#tls-lint-mozilla-profiles).
 
+### Report a False Positive
+Every diagnostic has a rule ID, shown after its message in the Problems panel, such as `unknown-directive`. If a diagnostic is wrong, pick **Report false positive** at the end of its quick fix menu. It opens a new issue of this repository in the browser with three fields filled in: the rule ID, the extension version and `haproxy.version`. The config, its path and the message are not sent; you write the rest and decide whether to submit it.
+
 ---
 
 ### Snippets

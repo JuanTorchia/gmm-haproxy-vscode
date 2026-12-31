@@ -275,12 +275,20 @@
       {
         "command": "haproxy.openGitHub",
         "title": "HAProxy Config: Star on GitHub / Report an Issue"
+      },
+      {
+        "command": "haproxy.reportFalsePositive",
+        "title": "HAProxy: Report False Positive"
       }
     ],
     "menus": {
       "commandPalette": [
         {
           "command": "haproxy.openInCertView",
+          "when": "false"
+        },
+        {
+          "command": "haproxy.reportFalsePositive",
           "when": "false"
         }
       ]

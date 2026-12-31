@@ -1,6 +1,7 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { HaproxyDirective, HaproxyDocument, SourceRange } from '../parser/ast';
 import { isDynamicName } from '../shared/dynamicName';
+import { RuleId } from './ruleIds';
 import { ConfigSymbols, resolveImplicitDefaults } from './configSymbols';
 
 const MAX_DIAGNOSTICS = 100;
@@ -14,12 +15,12 @@ function toRange(r: SourceRange): Range {
   };
 }
 
-function warning(range: Range, message: string): Diagnostic {
-  return { severity: DiagnosticSeverity.Warning, range, message, source: 'haproxy' };
+function warning(code: RuleId, range: Range, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Warning, range, message, source: 'haproxy', code };
 }
 
-function info(range: Range, message: string): Diagnostic {
-  return { severity: DiagnosticSeverity.Information, range, message, source: 'haproxy' };
+function info(code: RuleId, range: Range, message: string): Diagnostic {
+  return { severity: DiagnosticSeverity.Information, range, message, source: 'haproxy', code };
 }
 
 // ─── Sub-functions for validateUnreferencedSymbols ───────────────────────────
@@ -30,7 +31,7 @@ function checkUnreferencedBackends(doc: HaproxyDocument, symbols: ConfigSymbols,
     if (out.length >= MAX_DIAGNOSTICS) return;
     if (section.type === 'backend' && section.name && section.nameToken &&
         !symbols.backendRefs.has(section.name.toLowerCase())) {
-      out.push(info(toRange(section.nameToken.range),
+      out.push(info('unused-backend', toRange(section.nameToken.range),
         `Backend '${section.name}' is never referenced (use_backend, default_backend, table, track or a sample fetch) ` +
         'in this file or the other configs of the workspace.'));
     }
@@ -46,7 +47,7 @@ function checkUnreferencedDefaults(
     if (section.type !== 'defaults' || !section.name || !section.nameToken) continue;
     const usedByLaterConfig = section === implicit.last && workspace?.inheritsEarlierDefaults === true;
     if (usedByLaterConfig || implicit.users.has(section) || symbols.defaultsRefs.has(section.name.toLowerCase())) continue;
-    out.push(info(toRange(section.nameToken.range),
+    out.push(info('unused-defaults', toRange(section.nameToken.range),
       `Defaults profile '${section.name}' is never referenced by a 'from' clause nor inherited by a proxy below it ` +
       'in this file or the other configs of the workspace.'));
   }
@@ -58,7 +59,7 @@ function checkCacheReference(kw: string, directive: HaproxyDirective, symbols: C
     (kw === 'http-response' && action === 'cache-store');
   const a = directive.args[1];
   if (usesCache && a && !symbols.caches.has(a.value.toLowerCase())) {
-    out.push(warning(toRange(a.range),
+    out.push(warning('undefined-cache', toRange(a.range),
       `Cache section '${a.value}' is not defined in this file or the other configs of the workspace.`));
   }
 }
@@ -94,7 +95,7 @@ export function validateMixedDefaultsUse(doc: HaproxyDocument, out: Diagnostic[]
   for (const [section, user] of resolveImplicitDefaults(doc).users) {
     if (out.length >= MAX_DIAGNOSTICS) return;
     if (!section.nameToken || !explicit.has(section.name.toLowerCase())) continue;
-    out.push(warning(toRange(section.nameToken.range),
+    out.push(warning('mixed-defaults-use', toRange(section.nameToken.range),
       `Defaults profile '${section.name}' is used both explicitly ('from ${section.name}') and implicitly ` +
       `(${user.type} '${user.name}' has no 'from'). HAProxy warns about this ambiguity. Add 'from ${section.name}' ` +
       'to every proxy that needs it, or add a last defaults section reserved for implicit use.'));
@@ -112,7 +113,7 @@ export function validateMixedDefaultsUse(doc: HaproxyDocument, out: Diagnostic[]
 export function validateCrossReferences(doc: HaproxyDocument, symbols: ConfigSymbols, out: Diagnostic[]): void {
   for (const section of doc.sections) {
     if (section.from && out.length < MAX_DIAGNOSTICS && !symbols.defaults.has(section.from.value.toLowerCase())) {
-      out.push(warning(toRange(section.from.range),
+      out.push(warning('undefined-defaults', toRange(section.from.range),
         `'${section.from.value}' is referenced via 'from' but no defaults section named '${section.from.value}' ` +
         'is defined in this file or the other configs of the workspace.'));
     }
@@ -123,7 +124,7 @@ export function validateCrossReferences(doc: HaproxyDocument, symbols: ConfigSym
       const a = directive.args[0];
       if ((kw === 'use_backend' || kw === 'default_backend') && a && !isDynamicName(a.value) &&
           !symbols.backends.has(a.value.toLowerCase())) {
-        out.push(warning(toRange(a.range),
+        out.push(warning('undefined-backend', toRange(a.range),
           `'${a.value}' is referenced by '${kw}' but no backend or listen section named '${a.value}' ` +
           'is defined in this file or the other configs of the workspace.'));
       }

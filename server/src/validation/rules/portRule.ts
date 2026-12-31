@@ -64,6 +64,7 @@ export function portRangeRule(directive: HaproxyDirective, context: RuleContext)
     const start = arg.range.startCharacter + ref.offset;
     out.push(
       ruleError(
+        'port-range',
         {
           startLine: arg.range.startLine,
           startCharacter: start,

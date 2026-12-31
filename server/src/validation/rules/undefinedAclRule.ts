@@ -99,7 +99,7 @@ function checkSection(section: HaproxySection): Diagnostic[] {
       if (directive.args[0]) declared.add(directive.args[0].value);
     } else if (!directive.conditional) {
       for (const { value, range } of referencedAcls(directive)) {
-        if (!declared.has(value)) out.push(ruleError(range, explain(value, declarations)));
+        if (!declared.has(value)) out.push(ruleError('undefined-acl', range, explain(value, declarations)));
       }
     }
   }

@@ -94,6 +94,7 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
   if (next && (TIME_UNITS as readonly string[]).includes(next)) {
     return [
       ruleError(
+        'timeout-format',
         arg.range,
         `'${context.resolvedName} ${raw} ${next}' has a space between the value and its unit. ` +
           `Write '${raw}${next}' as a single token.`
@@ -109,6 +110,7 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
 
   return [
     ruleWarning(
+      'timeout-no-unit',
       arg.range,
       `'${context.resolvedName} ${raw}' is ${raw} milliseconds. ` +
         `HAProxy reads a time value with no unit as milliseconds. ` +
@@ -119,6 +121,7 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
 
 function invalidFormat(range: SourceRange, name: string, raw: string): Diagnostic {
   return ruleError(
+    'timeout-format',
     range,
       `'${raw}' is not a valid time value for '${name}'. ` +
       `Use a number followed by a unit: ${TIME_UNITS.join(', ')} — for example '5s'.`,

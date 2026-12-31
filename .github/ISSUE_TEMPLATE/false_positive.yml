@@ -1,0 +1,47 @@
+name: False positive
+description: Report a diagnostic that is wrong for a config HAProxy accepts.
+title: "False positive: "
+labels: ["area-validation", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The "Report false positive" quick fix fills in the rule and the two versions. It sends nothing else: describe the case yourself, without secrets, hostnames or full production configs.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      description: Shown in parentheses after the message in the Problems panel.
+      placeholder: "unknown-directive"
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      placeholder: "0.16.0"
+    validations:
+      required: true
+  - type: input
+    id: haproxy-version
+    attributes:
+      label: HAProxy version setting
+      description: Value of `haproxy.version`.
+      placeholder: "3.2"
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Smallest config that shows the diagnostic
+      description: Replace names, addresses and paths with made-up ones.
+      render: haproxy
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why the diagnostic is wrong
+      description: For example, the output of `haproxy -c` or a link to the manual.
+    validations:
+      required: true

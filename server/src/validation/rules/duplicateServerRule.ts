@@ -43,7 +43,7 @@ function duplicate(current: ServerLine, name: string, earlier: readonly ServerLi
   const consequence = refused
     ? 'HAProxy does not load the config'
     : `HAProxy warns about it, and ${SAME_NAME_REFUSED_SINCE} and later do not load the config`;
-  return withRelated((refused ? ruleError : ruleWarning)(current.name.range,
+  return withRelated((refused ? ruleError : ruleWarning)('duplicate-server', current.name.range,
     `Server '${name}' is already defined on line ${other.name.range.startLine + 1} of this section. ${consequence}. ` +
     'Give each server its own name.'), uri, other.name.range, `First server '${name}'`);
 }

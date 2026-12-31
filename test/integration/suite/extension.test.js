@@ -182,6 +182,13 @@ suite('TLS lint', () => {
       tickets.range
     );
     assert.ok(actions && actions.some((a) => a.title === "Add 'no-tls-tickets'"), 'Quick fix not offered');
+    const titles = actions.map((a) => a.title);
+    const report = actions.find((a) => a.title === 'Report false positive (tls-session-tickets)');
+    assert.ok(report, `Report not offered in: ${titles.join(', ')}`);
+    assert.ok(!report.isPreferred);
+    assert.deepStrictEqual(report.command?.arguments, ['tls-session-tickets']);
+    assert.ok(titles.indexOf(report.title) > titles.indexOf("Add 'no-tls-tickets'"), `Report listed first: ${titles.join(', ')}`);
+    assert.ok((await vscode.commands.getCommands(true)).includes('haproxy.reportFalsePositive'));
   });
 });
 

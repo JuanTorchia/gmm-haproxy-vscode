@@ -9,6 +9,8 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
 ## [Unreleased]
 
 ### Added
+- **Report false positive** at the end of the quick fix menu of every diagnostic opens a new GitHub issue in the browser with the rule ID, the extension version and `haproxy.version` filled in. Nothing from the config is included, and nothing is sent until you submit the issue.
+- Every diagnostic has a rule ID, such as `unknown-directive` or `undefined-backend`, shown in the Problems panel. `# gmm-lint-disable-line <rule-id>` and `# gmm-lint-disable-next-line <rule-id>` accept all of them; before, only TLS and certificate findings had one.
 - Names HAProxy refuses to load are reported, with a link to the first definition:
   - A `frontend`, `backend`, `listen` or `defaults` section that shares its name with another kind of section, such as `frontend app` and `backend app`: a warning for HAProxy 3.1 and 3.2, an error from 3.3 on, nothing before.
   - Two sections of the same kind with the same name, and a `listen` that repeats the name of a `frontend` or `backend`: an error. A `listen` after a `backend` is only an error from 3.1 on.

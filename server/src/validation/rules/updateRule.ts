@@ -31,13 +31,13 @@ export function updateRule(directive: HaproxyDirective, context: RuleContext): D
     const token = args[slot.index];
     if (!token) continue;
     if (!slot.def) {
-      out.push(ruleWarning(token.range,
+      out.push(ruleWarning('update-unknown-keyword', token.range,
         `'${token.value}' is not a documented 'update' keyword. Check the spelling; valid keywords include ` +
         'id, url, delay, timeout, retries, map, purge, log and the TLS parameters.'));
       continue;
     }
     if (slot.missing > 0) {
-      out.push(ruleError(token.range,
+      out.push(ruleError('update-missing-value', token.range,
         `'${slot.def.name}' needs a value. Usage: ${slot.def.name} ${slot.def.signature}`));
     }
     seen.add(slot.def.name);
@@ -45,13 +45,13 @@ export function updateRule(directive: HaproxyDirective, context: RuleContext): D
 
   const missing = REQUIRED.filter((name) => !seen.has(name));
   if (missing.length > 0) {
-    out.push(ruleError(directive.keyword.range,
+    out.push(ruleError('update-missing-keyword', directive.keyword.range,
       `'update' requires ${missing.map((m) => `'${m} <${m === 'id' ? 'path' : 'url'}>'`).join(' and ')}. ` +
       'Example: update id /etc/hapee/file.map map url http://10.0.0.1/file.map'));
   }
   for (const [a, b] of UPDATE_EXCLUSIVE) {
     if (seen.has(a) && seen.has(b)) {
-      out.push(ruleWarning(directive.keyword.range, `'${a}' and '${b}' are mutually exclusive. Keep only one.`));
+      out.push(ruleWarning('update-exclusive-keywords', directive.keyword.range, `'${a}' and '${b}' are mutually exclusive. Keep only one.`));
     }
   }
   return out;
