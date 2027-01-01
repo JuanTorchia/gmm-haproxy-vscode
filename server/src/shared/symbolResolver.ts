@@ -246,8 +246,13 @@ function directoryDistance(a: string, b: string): number {
   return from.length + to.length - 2 * shared;
 }
 
-/** Source range of part of a token's decoded value; the whole word, quotes included, when it is all of it. */
-function sourceSpan(token: SymbolMention['token'], offset: number, length: number): { range: SourceRange; replaceable: boolean } {
+/**
+ * @param token - Word of the config.
+ * @param offset - Start of the part inside the word's decoded value.
+ * @param length - Length of the part.
+ * @returns The source range of that part; the whole word, quotes included, when it is all of it.
+ */
+export function sourceSpan(token: SymbolMention['token'], offset: number, length: number): { range: SourceRange; replaceable: boolean } {
   const { value, range, sourceColumns } = token;
   if (offset === 0 && length === value.length) return { range, replaceable: true };
   const column = (index: number): number => sourceColumns?.[index] ?? range.startCharacter + index;

@@ -14,6 +14,8 @@ import { portRangeRule } from './rules/portRule';
 import { arityRule } from './rules/arityRule';
 import { updateRule } from './rules/updateRule';
 import { nameRules } from './rules/nameRules';
+import { oldSyntaxRule } from './rules/oldSyntaxRule';
+import { undefinedReferenceRule } from './rules/undefinedReferenceRule';
 import { ruleOrderRule } from './rules/ruleOrderRule';
 import { unreachableBackendRule } from './rules/unreachableBackendRule';
 import { unusedAclRule } from './rules/unusedAclRule';
@@ -140,11 +142,13 @@ export class ValidationProvider {
       if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics;
     }
 
+    diagnostics.push(...oldSyntaxRule(doc, this.registry, this.version));
     diagnostics.push(...nameRules(doc, this.registry, this.version, this.options.fragment === true));
     if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics.slice(0, MAX_DIAGNOSTICS);
 
     const symbols = this.crossReferenceSymbols(doc);
     validateCrossReferences(doc, symbols, diagnostics);
+    if (!this.options.fragment) diagnostics.push(...undefinedReferenceRule(doc, symbols.definedNames));
     validateUnreferencedSymbols(doc, symbols, this.options.workspace, diagnostics);
     if (this.registry.compareVersions(this.version, MIXED_DEFAULTS_WARNING_SINCE) >= 0) {
       validateMixedDefaultsUse(doc, diagnostics);

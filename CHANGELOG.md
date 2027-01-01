@@ -16,8 +16,20 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
   - Two servers with the same name in one section, including the names `server-template` generates. With an explicit `id` on one of them, it is a warning in 3.1 and 3.2 and an error from 3.3 on.
 - Conditions that use an ACL the section does not declare are an error, such as `use_backend api if is_api` without `acl is_api`. The message says when the ACL is declared further down, differs only in case, or is an `and`, which HAProxy does not have. Predefined ACLs such as `TRUE` and `METH_GET` are accepted.
 - Lines inside `.if` blocks, names set by a variable and templates with branches are left out of these checks, because the loaded config may differ.
+- Syntax from older releases that keeps HAProxy from starting is an error, from the version that refuses it:
+  - An address in the section header, such as `listen stats *:1936`. The message gives the `bind` line to write. HAProxy 2.4 still accepts it when the section is empty.
+  - Headers after the HTTP version in `option httpchk`, such as `HTTP/1.1\r\nHost:\ app`, from 2.8 on. Use `http-check send` instead.
+  - A server port followed by a path or other text, such as `app1:8443/auth`, from 3.0 on. A port range, `http` or `https` as the port, and `http://app1` are errors in every version.
+  - Placeholders such as `IP_ADDRESS:PORT` or `app1:{{ port }}` are not reported.
+- References to names nothing defines, which keep HAProxy from starting, are a warning:
+  - `resolvers` on a server, `stick-table … peers`, `email-alert mailers`, `http_auth()` and `http_auth_group()`, and `errorfiles`, also in `http-request return` and `deny`.
+  - Stick tables in `track-sc0 … table`, `stick on … table`, `table_*()`, `in_table()`, `sc_*()` and `src_*()`. The message says when the proxy exists but has no `stick-table`.
+  - `track <backend>/<server>`. It is an error when the backend is in the same file.
+  - The name is looked up in the other configs of the workspace folder, `*.conf` files and templates next to the config included. Nothing is reported for names set by a variable, lines inside `.if` blocks, disabled proxies, files with neither `global` nor `defaults`, or when a nearby config cannot be read.
 
 ### Fixed
+- Rename and go to definition find the stick table in `sc1_clr_gpc(0,<table>)`, where the first argument is an index.
+- The `backend` snippet no longer writes `HTTP/1.1\r\nHost:` in `option httpchk`, which HAProxy refuses since 2.8. It sets the `Host` header with `http-check send`. The production example is fixed too.
 - A line that ends in `\` is an error. HAProxy does not continue lines, so `bind :443 ssl \` followed by `crt site.pem` does not load, but the extension joined both lines and reported nothing. When the backslash is part of a value HAProxy accepts, such as `set-header X a\`, it is a warning.
 - The TLS protocol quick fixes no longer leave a config HAProxy refuses to start ("all SSL/TLS versions are disabled") when a lower `ssl-max-ver` applies to the line, the global defaults or a `default-server`, nor turn TLS 1.3 back on where `no-tlsv13` disabled it. The fix is left out and the message names the option to change first.
 - The quick fix for `option forceclose` appears with the default HAProxy version. It was only offered when validating against 2.4, because later versions report the directive as removed instead of deprecated. `redispatch` and `redisp` have a quick fix too, and `no option forceclose` keeps its `no`.

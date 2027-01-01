@@ -54,8 +54,8 @@ function functionParam(name: string): FunctionParam | undefined {
   const known = FUNCTION_PARAMS.get(name);
   if (known) return known;
   if (name.startsWith('srv_')) return { role: 'server', index: 0 };
-  if (/^sc[0-2]_/.test(name)) return { role: 'table', index: 0 };
   const indexed = INDEXED_COUNTER.test(name) ? 1 : 0;
+  if (/^sc[0-2]_/.test(name)) return { role: 'table', index: indexed };
   if (name.startsWith('sc_')) return { role: 'table', index: 1 + indexed };
   if (name.startsWith('src_') || name.startsWith('table_')) return { role: 'table', index: indexed };
   return undefined;

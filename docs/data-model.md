@@ -82,6 +82,7 @@ interface HaproxySection {
   type: SectionType;                   // 'frontend', 'backend', etc.
   name: string;                        // the label after the keyword, e.g. "http-in"
   headerRange: SourceRange;            // position of the section header line
+  headerArgs: Token[];                 // words of the header after the section name
   directives: readonly HaproxyDirective[];
   mode: 'http' | 'tcp' | undefined;   // resolved from 'mode' directive or inherited from defaults
   conditional?: true;                  // the header is inside a '.if' block, so HAProxy may skip it

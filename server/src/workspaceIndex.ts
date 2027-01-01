@@ -7,6 +7,7 @@ import { shouldSkipValidationForLineCount } from './documentSizePolicy';
 import { hasConfigSections } from './configPresence';
 import { createFileLookup, uriToPath } from './fileLookup';
 import { isInside } from './validation/rules/shared';
+import { ANY_NAME } from './validation/definedNames';
 import { ConfigSymbols, collectConfigSymbols, mergeConfigSymbols } from './validation/configSymbols';
 
 const CONFIG_EXTENSION = '.cfg';
@@ -15,6 +16,13 @@ const MAX_ENTRIES_VISITED = 5000;
 const MAX_CONFIG_FILES = 200;
 const MAX_CONFIG_BYTES = 512 * 1024;
 const LISTING_TTL_MS = 5000;
+/** Entries looked at around a config for files that may be loaded with it. */
+const MAX_NEIGHBOUR_ENTRIES = 1000;
+/** Names HAProxy configs and their templates use besides `*.cfg`. */
+const CONFIG_LIKE = /\.(?:cfg|conf)$/;
+const TEMPLATE_EXTENSION = /\.(?:j2|jinja2?|tmpl|tpl|ctmpl|template|erb)$/;
+/** Directories such as `conf.d`. */
+const CONFIG_DIRECTORY = /\.d$/;
 const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(['node_modules', 'out', 'dist']);
 
 interface CachedSymbols {
@@ -24,9 +32,13 @@ interface CachedSymbols {
 }
 
 interface Listing {
-  readonly at: number;
   readonly files: readonly string[];
+  /** False when the workspace holds more than the index visits. */
+  readonly complete: boolean;
 }
+
+/** Symbols of a config that cannot be read: it defines nothing the other checks can use, but any name may be in it. */
+const UNREADABLE_CONFIG: ConfigSymbols = { ...mergeConfigSymbols([]), definedNames: new Set([ANY_NAME]) };
 
 function readDirectory(dir: string): fs.Dirent[] {
   try {
@@ -46,7 +58,7 @@ export interface RelatedDocuments {
 }
 
 /** Every `*.cfg` under `root`, breadth-first, within the depth, entry and file ceilings. */
-function listConfigFiles(root: string): string[] {
+function listConfigFiles(root: string): Listing {
   const files: string[] = [];
   let queue: string[] = [root];
   let visited = 0;
@@ -54,7 +66,7 @@ function listConfigFiles(root: string): string[] {
     const next: string[] = [];
     for (const dir of queue) {
       for (const entry of readDirectory(dir)) {
-        if (++visited > MAX_ENTRIES_VISITED || files.length >= MAX_CONFIG_FILES) return files;
+        if (++visited > MAX_ENTRIES_VISITED || files.length >= MAX_CONFIG_FILES) return { files, complete: false };
         const full = path.join(dir, entry.name);
         if (entry.isFile() && entry.name.endsWith(CONFIG_EXTENSION)) files.push(full);
         else if (entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED_DIRECTORIES.has(entry.name)) next.push(full);
@@ -62,7 +74,35 @@ function listConfigFiles(root: string): string[] {
     }
     queue = next;
   }
-  return files;
+  return { files, complete: queue.length === 0 };
+}
+
+/**
+ * Files next to a config, or one directory below it, that HAProxy may load with it (`-f conf.d/`).
+ * Backups (`haproxy.cfg.bak`) and templates of the config itself are left out.
+ */
+function neighbourFiles(config: string): Listing {
+  const dir = path.dirname(config);
+  const files: string[] = [];
+  let visited = 0;
+  let linked = false;
+  const visit = (at: string, entries: readonly fs.Dirent[]): void => {
+    for (const entry of entries) {
+      const file = path.join(at, entry.name);
+      const isConfig = CONFIG_LIKE.test(entry.name.replace(TEMPLATE_EXTENSION, '')) && !file.startsWith(config);
+      visited++;
+      if (entry.isFile() && isConfig) files.push(file);
+      // A link may lead out of the workspace, so it is not followed.
+      if (entry.isSymbolicLink() && (isConfig || CONFIG_DIRECTORY.test(entry.name))) linked = true;
+    }
+  };
+  const entries = readDirectory(dir);
+  visit(dir, entries);
+  for (const entry of entries) {
+    if (visited > MAX_NEIGHBOUR_ENTRIES) return { files, complete: false };
+    if (entry.isDirectory() && !entry.name.startsWith('.')) visit(path.join(dir, entry.name), readDirectory(path.join(dir, entry.name)));
+  }
+  return { files, complete: !linked && visited <= MAX_NEIGHBOUR_ENTRIES };
 }
 
 function statFile(file: string): fs.Stats | undefined {
@@ -105,7 +145,7 @@ function indexByPath(openDocuments: ReadonlyMap<string, HaproxyDocument>): Map<s
 export class WorkspaceIndex {
   private readonly parser = new HaproxyParser();
   private readonly symbolsByFile = new Map<string, CachedSymbols>();
-  private readonly listings = new Map<string, Listing>();
+  private readonly listings = new Map<string, Listing & { readonly at: number }>();
 
   /**
    * @param now - Clock, injectable for tests.
@@ -118,7 +158,8 @@ export class WorkspaceIndex {
    * @param documentUri - The config being validated; excluded from the result.
    * @param workspaceRoots - Absolute paths of the open workspace folders.
    * @param openDocuments - Parsed open documents by URI, preferred over their file on disk.
-   * @returns Their merged symbols, or `undefined` when the document is not inside a workspace folder.
+   * @returns Their merged symbols, or `undefined` when nothing else can be loaded with the document. Files outside the
+   *          workspace folders are never read: when there are some next to the document, any name may be defined in them.
    */
   symbolsFor(
     documentUri: string,
@@ -127,18 +168,23 @@ export class WorkspaceIndex {
   ): ConfigSymbols | undefined {
     const documentPath = uriToPath(documentUri);
     const root = documentPath && workspaceRoots.find((r) => isInside(r, documentPath));
-    if (!documentPath || !root) return undefined;
+    if (!documentPath) return undefined;
+    const neighbours = neighbourFiles(documentPath);
+    if (!root) return neighbours.files.length > 0 || !neighbours.complete ? UNREADABLE_CONFIG : undefined;
     const openByPath = indexByPath(openDocuments);
-    const others: ConfigSymbols[] = [];
-    for (const file of this.configFiles(root)) {
-      if (file === documentPath) continue;
+    const symbolsOf = (file: string): ConfigSymbols | undefined => {
       const open = openByPath.get(file);
-      const symbols = open
-        ? collectConfigSymbols(open, createFileLookup(open.uri, workspaceRoots))
-        : this.fileSymbols(file, workspaceRoots);
-      if (symbols) others.push(symbols);
-    }
-    return mergeConfigSymbols(others);
+      return open ? collectConfigSymbols(open, createFileLookup(open.uri, workspaceRoots)) : this.fileSymbols(file, workspaceRoots);
+    };
+    const { files, complete } = this.configFiles(root);
+    const others = files.filter((file) => file !== documentPath).map(symbolsOf);
+    // `*.conf` files and templates only add names: they may belong to another config or another program.
+    const named = neighbours.files.filter((file) => !files.includes(file)).map(symbolsOf);
+    return mergeConfigSymbols([
+      ...others.filter((s) => s !== undefined),
+      ...named.flatMap((s) => (s ? [{ ...mergeConfigSymbols([]), definedNames: s.definedNames }] : [])),
+      ...(complete && neighbours.complete ? [] : [UNREADABLE_CONFIG]),
+    ]);
   }
 
   /**
@@ -159,7 +205,7 @@ export class WorkspaceIndex {
     const root = documentPath && workspaceRoots.find((r) => isInside(r, documentPath));
     if (!documentPath || !root) return { documents: [], incomplete: false };
     const openByPath = indexByPath(openDocuments);
-    const files = listConfigFiles(root);
+    const { files } = listConfigFiles(root);
     let incomplete = files.length >= MAX_CONFIG_FILES;
     const documents = [...openByPath].filter(([file]) => file !== documentPath && isInside(root, file)).map(([, doc]) => doc);
     for (const file of files) {
@@ -175,23 +221,25 @@ export class WorkspaceIndex {
     return { documents, incomplete };
   }
 
-  private configFiles(root: string): readonly string[] {
+  private configFiles(root: string): Listing {
     const cached = this.listings.get(root);
-    if (cached && this.now() - cached.at < LISTING_TTL_MS) return cached.files;
-    const files = listConfigFiles(root);
-    this.listings.set(root, { at: this.now(), files });
-    return files;
+    if (cached && this.now() - cached.at < LISTING_TTL_MS) return cached;
+    const listing = listConfigFiles(root);
+    this.listings.set(root, { at: this.now(), ...listing });
+    return listing;
   }
 
   private fileSymbols(file: string, workspaceRoots: readonly string[]): ConfigSymbols | undefined {
     const stat = statFile(file);
-    if (!stat?.isFile() || stat.size > MAX_CONFIG_BYTES) return undefined;
+    if (stat && !stat.isFile()) return undefined;
+    if (!stat || stat.size > MAX_CONFIG_BYTES) return UNREADABLE_CONFIG;
     const cached = this.symbolsByFile.get(file);
     if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached.symbols;
     const text = readText(file);
     const uri = pathToFileURL(file).href;
-    const doc = text === undefined ? undefined : this.parser.parse(text, uri);
-    const symbols = doc && text !== undefined && hasConfigSections(doc, text)
+    if (text === undefined) return UNREADABLE_CONFIG;
+    const doc = this.parser.parse(text, uri);
+    const symbols = hasConfigSections(doc, text)
       ? collectConfigSymbols(doc, createFileLookup(uri, workspaceRoots))
       : undefined;
     this.symbolsByFile.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, symbols });
