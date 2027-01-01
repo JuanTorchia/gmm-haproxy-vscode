@@ -83,6 +83,7 @@ Select your HAProxy version and get real-time diagnostics tailored to it. Direct
 - **Names HAProxy refuses** — a frontend and a backend with the same name (a warning in HAProxy 3.1 and 3.2, an error from 3.3 on), repeated backends or servers, and conditions that use an ACL the section does not declare
 - **Old syntax HAProxy refuses** — an address in a `listen` or `frontend` header, headers inside `option httpchk` (from 2.8 on), and server ports with a path such as `app1:8443/auth` (from 3.0 on)
 - **Cross-references** — `use_backend` pointing to an undefined backend. Configs split across files (`haproxy -f conf.d/`) resolve `from`, backends and caches against the other `*.cfg` files of the workspace folder
+- **Missing sections HAProxy needs to start** — `resolvers` and `track` on a server, `stick-table … peers`, `email-alert mailers`, `http_auth()`, stick tables (`track-sc0 … table`, `table_*()`, `sc_*()`, `src_*()`) and `errorfiles`, when nothing defines the name. Names set by variables are not checked, and neither are files without a `global` or `defaults` section. When a file is open without its folder and there are other configs next to it, nothing is reported, because they may define the name
 - **Routing logic** — catches the rule-order mistakes that HAProxy accepts silently (see below)
 
 ![Validation diagnostics demo](https://raw.githubusercontent.com/JuanTorchia/gmm-haproxy-vscode-assets/main/03-validation.gif)

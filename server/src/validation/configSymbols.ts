@@ -1,5 +1,6 @@
 import { DirectiveArg, HaproxyDirective, HaproxyDocument, HaproxySection } from '../parser/ast';
 import { isDynamicName } from '../shared/dynamicName';
+import { collectDefinedNames } from './definedNames';
 import { FileLookup, PROXY_SECTIONS } from './rules/shared';
 
 /** Names a config defines and references, for cross-reference checks within and across files. */
@@ -24,6 +25,8 @@ export interface ConfigSymbols {
    * `use_backend %[…]` or an SPOE config that could not be read. Any backend may be in use.
    */
   readonly anyBackendMayBeUsed: boolean;
+  /** Names other references resolve to, as built by `collectDefinedNames`. */
+  readonly definedNames: ReadonlySet<string>;
 }
 
 /** Largest SPOE config file read to find the backend its agent uses. */
@@ -168,7 +171,8 @@ export function collectConfigSymbols(doc: HaproxyDocument, files?: FileLookup): 
     if (section.from) out.defaultsRefs.add(section.from.value.toLowerCase());
     for (const directive of section.directives) collectDirectiveRefs(directive, files, out);
   }
-  return { backends, defaults, caches, ...out, inheritsEarlierDefaults: resolveImplicitDefaults(doc).inheritsEarlier };
+  const inheritsEarlierDefaults = resolveImplicitDefaults(doc).inheritsEarlier;
+  return { backends, defaults, caches, ...out, inheritsEarlierDefaults, definedNames: collectDefinedNames(doc) };
 }
 
 /**
@@ -188,5 +192,6 @@ export function mergeConfigSymbols(all: readonly ConfigSymbols[]): ConfigSymbols
     defaultsRefs: union((s) => s.defaultsRefs),
     inheritsEarlierDefaults: all.some((s) => s.inheritsEarlierDefaults),
     anyBackendMayBeUsed: all.some((s) => s.anyBackendMayBeUsed),
+    definedNames: union((s) => s.definedNames),
   };
 }

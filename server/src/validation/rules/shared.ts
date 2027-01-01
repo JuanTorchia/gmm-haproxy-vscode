@@ -212,6 +212,24 @@ export function isPlainName(name: string): boolean {
   return PLAIN_NAME.test(name);
 }
 
+/** `server-template <prefix> <num | low-high>`. */
+const TEMPLATE_BOUND = /^\d{1,6}$/;
+/** Servers expanded per `server-template`; the rest of a larger pool is left out. */
+export const MAX_TEMPLATE_SERVERS = 1024;
+
+/**
+ * @param prefix - Name prefix of a `server-template` line.
+ * @param range - Its `<num | low-high>` argument.
+ * @returns The server names it creates, up to {@link MAX_TEMPLATE_SERVERS}; none when the range is not a number.
+ */
+export function templateServerNames(prefix: string, range: string | undefined): string[] {
+  const bounds = (range ?? '').split('-');
+  if (bounds.length > 2 || !bounds.every((b) => TEMPLATE_BOUND.test(b))) return [];
+  const [low, last] = bounds.length === 2 ? [Number(bounds[0]), Number(bounds[1])] : [1, Number(bounds[0])];
+  const high = Math.min(last, low + MAX_TEMPLATE_SERVERS - 1);
+  return Array.from({ length: Math.max(high - low + 1, 0) }, (_, i) => `${prefix}${low + i}`);
+}
+
 /**
  * Links a diagnostic to the line it conflicts with.
  *

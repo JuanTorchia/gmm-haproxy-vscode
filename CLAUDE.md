@@ -100,6 +100,8 @@ gmm-haproxy-vscode/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
 │   │   │   ├── validatorCrossRef.ts
 │   │   │   ├── configSymbols.ts   # names a config defines/references (routing, tables, track, fetches, SPOE)
+│   │   │   ├── definedNames.ts    # names other references resolve to; `*` when some config cannot be read
+│   │   │   ├── configReferences.ts # names HAProxy looks up while loading (resolvers, peers, tables, …)
 │   │   │   ├── suppression.ts     # gmm-lint-disable-line / -next-line comments
 │   │   │   ├── certificates/      # cert-* diagnostics (docs/certificates.md)
 │   │   │   ├── tls/               # TLS lint vs Mozilla profiles (docs/tls-lint.md)
@@ -124,6 +126,7 @@ gmm-haproxy-vscode/
 │   │   │       ├── duplicateProxyRule.ts
 │   │   │       ├── duplicateServerRule.ts
 │   │   │       ├── undefinedAclRule.ts
+│   │   │       ├── undefinedReferenceRule.ts # references HAProxy cannot resolve; no setting either
 │   │   │       ├── ruleOrderRule.ts        # whole-document lint rules from here on
 │   │   │       ├── unreachableBackendRule.ts
 │   │   │       ├── unusedAclRule.ts
@@ -653,6 +656,7 @@ if a rule ships with a different severity than documented here, one of the two i
 | Server name repeated in a section, `server-template` included (with an explicit `id`: silent before 3.1, Warning in 3.1–3.2) | Error | `rules/duplicateServerRule.ts` |
 | Condition using an ACL not declared above it in the section (predefined ACLs excepted) | Error | `rules/undefinedAclRule.ts` |
 | `use_backend` / `default_backend` / `from` / cache references an undefined name | Warning | `validatorCrossRef.ts` |
+| `resolvers`, `peers`, `mailers`, userlist, stick table, `errorfiles` or `track` naming something undefined (`track`: Error when its backend is in the file) | Warning | `rules/undefinedReferenceRule.ts` |
 | Backend or named `defaults` never referenced (routing, `table`, `track`, fetches, SPOE agent config) | Information | `validatorCrossRef.ts` |
 | Selected HAProxy version has reached end of life | Warning | `validator.ts` |
 | Rule written after a rule HAProxy evaluates later (`http-request` below `redirect`/`use_backend`, …) | Warning | `rules/ruleOrderRule.ts` |
@@ -668,6 +672,12 @@ Cross-references resolve against every `*.cfg` of the workspace folder holding t
 depth, file-count and size ceilings, open documents preferred over disk), because HAProxy loads split configs
 together (`haproxy -f conf.d/`). A dynamic `use_backend %[...]` or an unreadable SPOE config means any backend may be
 in use, so no backend is reported as unreferenced.
+
+`undefinedReferenceRule` checks only files with a `global` or `defaults` section. It stays quiet when a name may be defined
+where the index cannot look: a config over the size ceiling, a link, a workspace larger than the index visits, or any other
+config next to a file opened without its folder. `*.conf` files and templates next to the config also count as definitions.
+Inheritance follows HAProxy: a `defaults` line counts when an enabled proxy uses it. `test/haproxy/references.haproxy.test.ts`
+compares the result with `haproxy -c` on 2.4, 3.0 and 3.4.
 
 Duplicate names and undeclared ACLs are checked within one document: another file of the workspace may belong to a
 separate config. Lines and sections the parser marks `conditional` (inside `.if`, or below a header that is) never

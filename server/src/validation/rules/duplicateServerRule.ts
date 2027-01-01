@@ -1,14 +1,10 @@
 import { Diagnostic } from 'vscode-languageserver/node';
 import { HaproxyDirective, HaproxyDocument, HaproxySection, Token } from '../../parser/ast';
-import { VersionContext, isPlainName, keywordOf, ruleError, ruleWarning, withRelated } from './shared';
+import { VersionContext, isPlainName, keywordOf, ruleError, ruleWarning, templateServerNames, withRelated } from './shared';
 
 /** Before this version two servers may share a name when one of them has an explicit `id`. */
 const SAME_NAME_WARNING_SINCE = '3.1';
 const SAME_NAME_REFUSED_SINCE = '3.3';
-/** `server-template <prefix> <num | low-high>`. */
-const TEMPLATE_BOUND = /^\d{1,6}$/;
-/** Servers expanded per template; larger pools are compared up to here. */
-const MAX_TEMPLATE_SERVERS = 1024;
 
 interface ServerLine {
   readonly name: Token;
@@ -17,20 +13,12 @@ interface ServerLine {
   readonly hasId: boolean;
 }
 
-function templateNames(prefix: string, range: string | undefined): string[] {
-  const bounds = (range ?? '').split('-');
-  if (bounds.length > 2 || !bounds.every((b) => TEMPLATE_BOUND.test(b))) return [];
-  const [low, last] = bounds.length === 2 ? [Number(bounds[0]), Number(bounds[1])] : [1, Number(bounds[0])];
-  const high = Math.min(last, low + MAX_TEMPLATE_SERVERS - 1);
-  return Array.from({ length: Math.max(high - low + 1, 0) }, (_, i) => `${prefix}${low + i}`);
-}
-
 function serverLine(directive: HaproxyDirective): ServerLine | undefined {
   const keyword = keywordOf(directive);
   const [name, second] = directive.args;
   if ((keyword !== 'server' && keyword !== 'server-template') || directive.conditional) return undefined;
   if (!name || !isPlainName(name.value)) return undefined;
-  const names = keyword === 'server' ? [name.value] : templateNames(name.value, second?.value);
+  const names = keyword === 'server' ? [name.value] : templateServerNames(name.value, second?.value);
   return { name, names, hasId: directive.args.slice(2).some((a) => a.value === 'id') };
 }
 
