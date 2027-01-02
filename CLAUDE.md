@@ -49,7 +49,7 @@ Dependencies must flow downward only. No circular imports. No provider importing
 
 ### Version Strategy
 - Directive definitions live in **one** table per directive family, as typed TS modules under `server/src/data/`
-  (`directives.ts`, `global.ts`, `acl.ts`, `actions.ts`, `server-params.ts`, `special-sections.ts`).
+  (`directives.ts`, `global.ts`, `acl.ts`, `actions.ts`, `server-params.ts`, `line-options.ts`, `special-sections.ts`).
 - Each definition carries its own version range — `sinceVersion`, `deprecatedSinceVersion`, `removedInVersion`.
   A directive is written down once and the version gates travel with it.
 - `VersionRegistry` (`registry/versionRegistry.ts`) resolves a requested version against those fields and caches
@@ -100,6 +100,8 @@ gmm-haproxy-vscode/
 │   │   │   ├── validator.ts       # composes rules, owns directive resolution + EOL warning
 │   │   │   ├── validatorCrossRef.ts
 │   │   │   ├── configSymbols.ts   # names a config defines/references (routing, tables, track, fetches, SPOE)
+│   │   │   ├── definedNames.ts    # names other references resolve to; `*` when some config cannot be read
+│   │   │   ├── configReferences.ts # names HAProxy looks up while loading (resolvers, peers, tables, …)
 │   │   │   ├── suppression.ts     # gmm-lint-disable-line / -next-line comments
 │   │   │   ├── certificates/      # cert-* diagnostics (docs/certificates.md)
 │   │   │   ├── tls/               # TLS lint vs Mozilla profiles (docs/tls-lint.md)
@@ -119,10 +121,13 @@ gmm-haproxy-vscode/
 │   │   │       ├── portRule.ts
 │   │   │       ├── sectionRule.ts
 │   │   │       ├── timeoutRule.ts
+│   │   │       ├── oldSyntaxRule.ts        # old forms HAProxy refuses; no setting either
+│   │   │       ├── unknownOptionRule.ts    # options HAProxy does not know on bind/server lines; no setting either
 │   │   │       ├── nameRules.ts            # composes the three rules below; no setting, HAProxy refuses these
 │   │   │       ├── duplicateProxyRule.ts
 │   │   │       ├── duplicateServerRule.ts
 │   │   │       ├── undefinedAclRule.ts
+│   │   │       ├── undefinedReferenceRule.ts # references HAProxy cannot resolve; no setting either
 │   │   │       ├── ruleOrderRule.ts        # whole-document lint rules from here on
 │   │   │       ├── unreachableBackendRule.ts
 │   │   │       ├── unusedAclRule.ts
@@ -161,6 +166,7 @@ gmm-haproxy-vscode/
 │   │   ├── shared/
 │   │   │   ├── symbolMentions.ts  # every place a config names a section, ACL or server
 │   │   │   ├── symbolResolver.ts  # binds mentions to definitions, across files for rename; shared by definition/references/rename/highlights
+│   │   │   ├── editDistance.ts    # closest-name suggestions (ingress keys, line options)
 │   │   │   └── updateArgs.ts      # splits `update` lines into keywords/values (completion, hover, validation)
 │   │   ├── registry/
 │   │   │   ├── versionRegistry.ts # KNOWN_VERSIONS, VERSION_EOL, resolution
@@ -173,6 +179,7 @@ gmm-haproxy-vscode/
 │   │       ├── acl.ts
 │   │       ├── actions.ts
 │   │       ├── server-params.ts
+│   │       ├── line-options.ts    # options the parser accepts on bind/server lines, from HAProxy's source
 │   │       ├── special-sections.ts
 │   │       ├── proxy-capability.ts # which directives HAProxy refuses in the other proxy type
 │   │       ├── update-params.ts   # HAPEE Update module keywords
@@ -638,17 +645,23 @@ if a rule ships with a different severity than documented here, one of the two i
 | `mode tcp` + HTTP-only `option` (HAProxy ignores it with a warning and loads the config) | Warning | `rules/modeRule.ts` |
 | `mode http` + TCP-only directive in same section | Error | `rules/modeRule.ts` |
 | Timeout value HAProxy cannot parse | Error | `rules/timeoutRule.ts` |
+| Timeout value with text after the unit (`5sec`: HAProxy warns and reads `5s`) | Warning | `rules/timeoutRule.ts` |
 | Timeout value below 100 written without a unit (`timeout connect 5` = 5 ms) | **Warning** | `rules/timeoutRule.ts` |
 | Port out of range (< 1 or > 65535) | Error | `rules/portRule.ts` |
 | Missing required argument / too many arguments (annotated directives only) | Error | `rules/arityRule.ts` |
 | HAPEE `update` line: missing `id`/`url` or a keyword without its value | Error | `rules/updateRule.ts` |
 | HAPEE `update` line: undocumented keyword, mutually exclusive keywords | Warning | `rules/updateRule.ts` |
+| Address in a `listen`/`frontend` header (2.4 accepts it when the section is empty) | Error | `rules/oldSyntaxRule.ts` |
+| `\r\n` headers or body after the version in `option httpchk` (from 2.8) | Error | `rules/oldSyntaxRule.ts` |
+| Server port that is a range, `http`/`https` or part of a URL; from 3.0, a port followed by a path, punctuation or letters | Error | `rules/oldSyntaxRule.ts` |
+| Word on a `bind`, `server`, `server-template` or `default-server` line the selected version does not accept as an option: a typo, removed (`bind … process`) or newer | Error | `rules/unknownOptionRule.ts` |
 | Two `frontend`, `backend` or `listen` sections of the same kind with one name (`listen` after `backend`: from 3.1) | Error | `rules/duplicateProxyRule.ts` |
 | Different kinds of proxy section with one name (`frontend app` + `backend app`, `defaults` included) | Warning in 3.1–3.2, Error from 3.3 | `rules/duplicateProxyRule.ts` |
 | `from` that matches two `defaults`; `defaults` redefined after a `from` used it (from 3.1) | Error | `rules/duplicateProxyRule.ts` |
 | Server name repeated in a section, `server-template` included (with an explicit `id`: silent before 3.1, Warning in 3.1–3.2) | Error | `rules/duplicateServerRule.ts` |
 | Condition using an ACL not declared above it in the section (predefined ACLs excepted) | Error | `rules/undefinedAclRule.ts` |
 | `use_backend` / `default_backend` / `from` / cache references an undefined name | Warning | `validatorCrossRef.ts` |
+| `resolvers`, `peers`, `mailers`, userlist, stick table, `errorfiles` or `track` naming something undefined (`track`: Error when its backend is in the file) | Warning | `rules/undefinedReferenceRule.ts` |
 | Backend or named `defaults` never referenced (routing, `table`, `track`, fetches, SPOE agent config) | Information | `validatorCrossRef.ts` |
 | Selected HAProxy version has reached end of life | Warning | `validator.ts` |
 | Rule written after a rule HAProxy evaluates later (`http-request` below `redirect`/`use_backend`, …) | Warning | `rules/ruleOrderRule.ts` |
@@ -665,10 +678,20 @@ depth, file-count and size ceilings, open documents preferred over disk), becaus
 together (`haproxy -f conf.d/`). A dynamic `use_backend %[...]` or an unreadable SPOE config means any backend may be
 in use, so no backend is reported as unreferenced.
 
+`undefinedReferenceRule` checks only files with a `global` or `defaults` section. It stays quiet when a name may be defined
+where the index cannot look: a config over the size ceiling, a link, a workspace larger than the index visits, or any other
+config next to a file opened without its folder. `*.conf` files and templates next to the config also count as definitions.
+Inheritance follows HAProxy: a `defaults` line counts when an enabled proxy uses it. `test/haproxy/references.haproxy.test.ts`
+compares the result with `haproxy -c` on 2.4, 3.0 and 3.4.
+
 Duplicate names and undeclared ACLs are checked within one document: another file of the workspace may belong to a
 separate config. Lines and sections the parser marks `conditional` (inside `.if`, or below a header that is) never
-produce these diagnostics, and an ACL declared in one counts as declared. `test/haproxy/names.haproxy.test.ts`
-compares the errors with `haproxy -c` on 3.0 and 3.4.
+produce these diagnostics, nor the old-syntax and unknown-option ones, and an ACL declared in one counts as declared. `test/haproxy/names.haproxy.test.ts`
+compares the errors with `haproxy -c` on 3.0 and 3.4; `oldSyntax.haproxy.test.ts` does it on 2.4, 2.8 and 3.4.
+
+`data/line-options.ts` comes from the keyword tables in HAProxy's `src/`, not from the manual, which leaves options out and
+lists one no version accepts. When a version is added, update it from that branch: a missing option is a false error.
+`unknownOptions.haproxy.test.ts` compares it with HAProxy.
 
 The TLS lint is gated by `haproxy.tls.lint.enable` / `haproxy.tls.lint.disabledRules` and checks against
 `haproxy.tls.profile`. Its rule IDs, settings, suppression comments and messages are a contract shared with

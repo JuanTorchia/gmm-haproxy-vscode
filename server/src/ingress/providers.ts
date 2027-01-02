@@ -13,6 +13,7 @@ import {
 } from 'vscode-languageserver/node';
 import { HaproxyParser } from '../parser/parser';
 import { VersionRegistry } from '../registry/versionRegistry';
+import { editDistance } from '../shared/editDistance';
 import { ValidationProvider } from '../validation/validator';
 import {
   findConfigMapKey,
@@ -168,7 +169,7 @@ function nearestKey(entry: KubernetesIngressEntry): string | undefined {
     : getKubernetesIngressCatalog().configMapKeys;
   let best: { key: string; distance: number } | undefined;
   for (const candidate of candidates) {
-    const distance = levenshtein(entry.key, candidate.key);
+    const distance = editDistance(entry.key, candidate.key);
     if (!best || distance < best.distance) best = { key: candidate.key, distance };
   }
   return best && best.distance <= 5 ? best.key : undefined;
@@ -215,18 +216,4 @@ function createRange(startLine: number, startCharacter: number, endLine: number,
     start: { line: startLine, character: startCharacter },
     end: { line: endLine, character: endCharacter },
   };
-}
-
-function levenshtein(left: string, right: string): number {
-  const row = Array.from({ length: right.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= left.length; i++) {
-    let previous = row[0];
-    row[0] = i;
-    for (let j = 1; j <= right.length; j++) {
-      const saved = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (left[i - 1] === right[j - 1] ? 0 : 1));
-      previous = saved;
-    }
-  }
-  return row[right.length];
 }

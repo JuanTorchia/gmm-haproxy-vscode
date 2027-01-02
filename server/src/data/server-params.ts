@@ -499,12 +499,6 @@ export const SERVER_PARAMS: ServerParamDef[] = [
     since: '2.4',
   },
   {
-    name: 'no-verifyhost',
-    signature: '',
-    description: 'Disable server certificate hostname verification.',
-    since: '2.4',
-  },
-  {
     name: 'ciphers',
     signature: '<ciphers>',
     description: 'SSL cipher suite string for TLSv1.2 and below.',

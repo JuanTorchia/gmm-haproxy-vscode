@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { HaproxyParser } from '../../server/src/parser/parser';
@@ -49,9 +50,62 @@ describe('WorkspaceIndex — config split across conf.d files', () => {
     expect(messages(doc, new WorkspaceIndex())).toEqual([expect.stringContaining("'ghost' is referenced by 'use_backend'")]);
   });
 
-  it('has nothing to offer outside the workspace folders', () => {
+  it('reads nothing outside the workspace folders', () => {
     const index = new WorkspaceIndex();
-    expect(index.symbolsFor(parseFile('10-frontend.cfg').uri, ['/nowhere'], new Map())).toBeUndefined();
+    const symbols = index.symbolsFor(parseFile('10-frontend.cfg').uri, ['/nowhere'], new Map());
+    expect(symbols?.backends.size).toBe(0);
     expect(index.symbolsFor('untitled:Untitled-1', [confD], new Map())).toBeUndefined();
+  });
+});
+
+describe('WorkspaceIndex — names defined outside the file', () => {
+  const MAIN = 'global\ndefaults\n    timeout connect 5s\n    timeout server 5s\nbackend app\n    server s app:80 resolvers dns\n';
+  const DNS = 'resolvers dns\n    nameserver a 127.0.0.1:53\n';
+  let root: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-names-'));
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true }));
+
+  /** Messages about the `dns` section for `haproxy.cfg` next to `files`, opened with or without its folder. */
+  function missing(files: Readonly<Record<string, string>>, roots = [root]): string[] {
+    for (const [name, text] of Object.entries({ 'haproxy.cfg': MAIN, ...files })) {
+      fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+      fs.writeFileSync(path.join(root, name), text);
+    }
+    const doc = parser.parse(MAIN, pathToFileURL(path.join(root, 'haproxy.cfg')).href);
+    const workspace = new WorkspaceIndex().symbolsFor(doc.uri, roots, new Map());
+    const diags = new ValidationProvider(registry, '3.2', { workspace }).validate(doc) as Diagnostic[];
+    return diags.map((d) => d.message).filter((m) => m.includes("section 'dns'"));
+  }
+
+  it('reports a name no file defines, whether the folder is open or not', () => {
+    const files = { 'errors/503.http': '', 'haproxy.cfg.bak': DNS, 'haproxy.cfg.j2': DNS };
+    expect(missing(files)).toHaveLength(1);
+    expect(missing(files, [])).toHaveLength(1);
+  });
+
+  for (const [name, text] of [
+    ['conf.d/dns.cfg', DNS], ['dns.conf', DNS], ['conf.d/dns.cfg.j2', DNS], ['deep/er/dns.cfg', DNS],
+    ['conf.d/dns.cfg.j2', 'resolvers {{ name }}\n'], ['more.cfg', 'global\n{{ extra_sections }}\n'],
+    ['big.cfg', `${DNS}${'#'.repeat(600 * 1024)}`],
+  ] as const) {
+    it(`finds or assumes it in ${name}: ${text.slice(0, 30)}`, () => {
+      expect(missing({ [name]: text })).toEqual([]);
+    });
+  }
+
+  it('reports it when the other files belong to another program or define other names', () => {
+    expect(missing({ 'nginx.conf': 'events {\n}\n', 'other.cfg': 'resolvers other\n' })).toHaveLength(1);
+  });
+
+  it('assumes nothing about other configs outside the workspace', () => {
+    expect(missing({ 'conf.d/other.cfg': 'resolvers other\n' }, [])).toEqual([]);
+  });
+
+  (process.platform === 'win32' ? it.skip : it)('does not follow links', () => {
+    fs.symlinkSync('/nowhere', path.join(root, 'conf.d'));
+    expect(missing({})).toEqual([]);
   });
 });

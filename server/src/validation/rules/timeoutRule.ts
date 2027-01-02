@@ -25,6 +25,9 @@ const SUSPICIOUS_MS_BELOW = 100;
 /** Digits followed by an optional unit suffix. Linear-time: no nesting, no alternation backtracking. */
 const TIME_VALUE = /^(\d{1,15})(us|ms|s|m|h|d)?$/;
 
+/** A valid value followed by more text, as in `5sec` or `10min`. */
+const VALUE_WITH_SUFFIX = /^\d{1,15}(?:us|ms|s|m|h|d)/;
+
 /**
  * `http-request set-timeout` is an action with its own `<name> <value>` shape,
  * not a directive taking a bare time value. It would otherwise be caught by the
@@ -54,8 +57,9 @@ export function takesTimeValue(resolvedName: string): boolean {
  * A bare number is legal HAProxy config and is interpreted as milliseconds, so
  * `timeout connect 5` loads cleanly and means 5ms. A small bare value is almost
  * never the intent, but the config does load — per the severity rules it is a Warning,
- * not an Error. A value HAProxy cannot parse at all stops the config from
- * loading and is an Error.
+ * not an Error. So is text after the unit (`5sec`), which HAProxy ignores with a
+ * warning. A value HAProxy cannot parse at all stops the config from loading and
+ * is an Error.
  *
  * @param directive - The directive node to inspect.
  * @param context - Resolved directive metadata.
@@ -82,6 +86,8 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
 
   const match = TIME_VALUE.exec(raw);
   if (!match) {
+    const [readAs] = VALUE_WITH_SUFFIX.exec(raw) ?? [];
+    if (readAs) return [ignoredSuffix(arg.range, context.resolvedName, raw, readAs)];
     return [invalidFormat(arg.range, context.resolvedName, raw)];
   }
 
@@ -115,6 +121,14 @@ export function timeoutValueRule(directive: HaproxyDirective, context: RuleConte
         `Write '${raw}s' if you meant ${raw} seconds, or '${raw}ms' to keep it explicit.`
     ),
   ];
+}
+
+function ignoredSuffix(range: SourceRange, name: string, raw: string, readAs: string): Diagnostic {
+  return ruleWarning(
+    range,
+    `'${raw}' is not a valid time value for '${name}'. HAProxy ignores the text after the unit and reads '${readAs}', ` +
+      `but says a later version will refuse it. Write '${readAs}' if that is what you meant.`
+  );
 }
 
 function invalidFormat(range: SourceRange, name: string, raw: string): Diagnostic {
