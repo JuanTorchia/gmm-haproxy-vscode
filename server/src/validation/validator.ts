@@ -15,6 +15,7 @@ import { arityRule } from './rules/arityRule';
 import { updateRule } from './rules/updateRule';
 import { nameRules } from './rules/nameRules';
 import { oldSyntaxRule } from './rules/oldSyntaxRule';
+import { unknownOptionRule } from './rules/unknownOptionRule';
 import { undefinedReferenceRule } from './rules/undefinedReferenceRule';
 import { ruleOrderRule } from './rules/ruleOrderRule';
 import { unreachableBackendRule } from './rules/unreachableBackendRule';
@@ -143,6 +144,7 @@ export class ValidationProvider {
     }
 
     diagnostics.push(...oldSyntaxRule(doc, this.registry, this.version));
+    diagnostics.push(...unknownOptionRule(doc, this.registry, this.version));
     diagnostics.push(...nameRules(doc, this.registry, this.version, this.options.fragment === true));
     if (diagnostics.length >= MAX_DIAGNOSTICS) return diagnostics.slice(0, MAX_DIAGNOSTICS);
 

@@ -36,9 +36,10 @@ const SECTION_PREFIX = 'section:';
 
 /**
  * Manual entries that are documentation errata rather than keywords: the 3.2+
- * proxy matrix lists `crt` where the reference documents `ssl-f-use`.
+ * proxy matrix lists `crt` where the reference documents `ssl-f-use`, and no
+ * supported version accepts the `no-verifyhost` the server options describe.
  */
-export const UPSTREAM_ERRATA: ReadonlySet<string> = new Set(['proxy:crt']);
+export const UPSTREAM_ERRATA: ReadonlySet<string> = new Set(['proxy:crt', 'server:no-verifyhost']);
 
 /**
  * The actions matrix only exists since 3.0, so an action it lists from the

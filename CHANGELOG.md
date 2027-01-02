@@ -21,6 +21,10 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
   - Headers after the HTTP version in `option httpchk`, such as `HTTP/1.1\r\nHost:\ app`, from 2.8 on. Use `http-check send` instead.
   - A server port followed by a path or other text, such as `app1:8443/auth`, from 3.0 on. A port range, `http` or `https` as the port, and `http://app1` are errors in every version.
   - Placeholders such as `IP_ADDRESS:PORT` or `app1:{{ port }}` are not reported.
+- Options HAProxy does not accept on `bind`, `server`, `server-template` and `default-server` lines are an error:
+  - Typos such as `chek`, `sslx` or `verfy`, with the closest option as a suggestion.
+  - `bind … process`, which HAProxy removed in 2.7, and options newer than the selected version, such as `http-hardening` before 3.5.
+  - Placeholders, lines inside `.if` blocks, templates with branches, and words after a variable that may be empty are not reported.
 - References to names nothing defines, which keep HAProxy from starting, are a warning:
   - `resolvers` on a server, `stick-table … peers`, `email-alert mailers`, `http_auth()` and `http_auth_group()`, and `errorfiles`, also in `http-request return` and `deny`.
   - Stick tables in `track-sc0 … table`, `stick on … table`, `table_*()`, `in_table()`, `sc_*()` and `src_*()`. The message says when the proxy exists but has no `stick-table`.
@@ -28,6 +32,8 @@ See [docs/release.md](docs/release.md) for changelog and release-note rules.
   - The name is looked up in the other configs of the workspace folder, `*.conf` files and templates next to the config included. Nothing is reported for names set by a variable, lines inside `.if` blocks, disabled proxies, files with neither `global` nor `defaults`, or when a nearby config cannot be read.
 
 ### Fixed
+- A time value with text after the unit, such as `timeout http-request 5sec`, is a warning instead of an error. HAProxy reads it as `5s` and loads the config.
+- Completion no longer offers `no-verifyhost` on server lines. The manual describes it, but no supported version accepts it.
 - Rename and go to definition find the stick table in `sc1_clr_gpc(0,<table>)`, where the first argument is an index.
 - The `backend` snippet no longer writes `HTTP/1.1\r\nHost:` in `option httpchk`, which HAProxy refuses since 2.8. It sets the `Host` header with `http-check send`. The production example is fixed too.
 - A line that ends in `\` is an error. HAProxy does not continue lines, so `bind :443 ssl \` followed by `crt site.pem` does not load, but the extension joined both lines and reported nothing. When the backslash is part of a value HAProxy accepts, such as `set-header X a\`, it is a warning.

@@ -95,7 +95,7 @@ describe('timeout value validation', () => {
   });
 
   describe('malformed values', () => {
-    for (const value of ['5x', 'abc', '5sec', '5.5s', '-5s']) {
+    for (const value of ['5x', '5u', 'abc', '5.5s', '-5s']) {
       it(`reports an error for '${value}'`, () => {
         const diags = timeDiags(inDefaults(`timeout connect ${value}`));
         expect(diags.length).toBeGreaterThan(0);
@@ -108,6 +108,14 @@ describe('timeout value validation', () => {
         DiagnosticSeverity.Error
       );
     });
+
+    for (const [value, readAs] of [['5sec', '5s'], ['10min', '10m'], ['500msec', '500ms'], ['5s,', '5s'], ['1d12h', '1d']]) {
+      it(`warns about '${value}', which HAProxy loads as '${readAs}'`, () => {
+        const diags = timeDiags(inDefaults(`timeout http-request ${value}`));
+        expect(diags.map((d) => d.severity)).toEqual([DiagnosticSeverity.Warning]);
+        expect(diags[0]?.message).toContain(`reads '${readAs}'`);
+      });
+    }
 
     it('lists the valid units in the message', () => {
       const msg = timeDiags(inDefaults('timeout connect 5x'))[0]?.message ?? '';
